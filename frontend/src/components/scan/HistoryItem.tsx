@@ -26,7 +26,7 @@ export function HistoryItem({
       <button
         type="button"
         onClick={() => onPreviewImage(scan)}
-        className="relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-white/10 bg-surface group cursor-pointer"
+        className="tap-scale relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-white/10 bg-surface group cursor-pointer"
         title="Phóng to ảnh quét"
       >
         <img

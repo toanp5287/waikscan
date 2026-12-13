@@ -5,7 +5,7 @@ import { QUERY_KEYS } from '../constants/config';
 import type { CreateScanResult } from '../types';
 import { extractErrorMessage } from '../utils/formatters';
 import { triggerHaptic } from '../utils/haptic.util';
-import { compressImage } from '../utils/imageCompress';
+import { compressWorkoutImage } from '../utils/imageCompress';
 
 export function useScanUpload() {
   const queryClient = useQueryClient();
@@ -15,7 +15,7 @@ export function useScanUpload() {
 
   const uploadMutation = useMutation({
     mutationFn: async (rawFile: File) => {
-      const compressed = await compressImage(rawFile);
+      const compressed = await compressWorkoutImage(rawFile);
       return scanApi.uploadAndScan(compressed);
     },
     onSuccess: (data) => {

@@ -48,7 +48,7 @@ export function SquadScanItemCard({
       <button
         type="button"
         onClick={() => onPreviewImage(scan, memberName)}
-        className="relative w-full aspect-[16/10] bg-surface overflow-hidden group cursor-pointer"
+        className="tap-scale relative w-full aspect-[16/10] bg-surface overflow-hidden group cursor-pointer"
       >
         <img
           src={getOptimizedDriveImageUrl(

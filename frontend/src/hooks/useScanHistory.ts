@@ -14,6 +14,11 @@ import {
   getVietnamDateKey,
   shiftVietnamDateKey,
 } from '../utils/formatters';
+import {
+  buildScanCacheKey,
+  getCachedScans,
+  setCachedScans,
+} from '../utils/scanCache';
 
 export type HistoryViewMode = 'by-day' | 'all';
 
@@ -55,6 +60,10 @@ export function useScanHistory(
   }, [todayKey]);
 
   const activeDateFilter = viewMode === 'by-day' ? selectedDate : undefined;
+  const cacheKey = useMemo(
+    () => buildScanCacheKey(viewMode, activeDateFilter, page, limit),
+    [viewMode, activeDateFilter, page, limit]
+  );
 
   const query = useQuery({
     queryKey: [
@@ -65,8 +74,17 @@ export function useScanHistory(
       limit,
     ],
     queryFn: () => scanApi.getScans(page, limit, activeDateFilter),
+    initialData: () => getCachedScans(cacheKey),
+    initialDataUpdatedAt: 0,
     placeholderData: keepPreviousData,
   });
+
+  // Cập nhật localStorage cache (Stale-While-Revalidate) khi có dữ liệu mới từ API
+  useEffect(() => {
+    if (query.data && query.dataUpdatedAt > 0) {
+      setCachedScans(cacheKey, query.data);
+    }
+  }, [cacheKey, query.data, query.dataUpdatedAt]);
 
   // Tải ngầm sẵn dữ liệu ngày liền trước để bấm lùi ngày tức thì
   useEffect(() => {

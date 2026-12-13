@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { Spinner } from './components/common/Spinner';
+import { ScanListSkeleton } from './components/common/ScanListSkeleton';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { ROUTES } from './constants/config';
 import { AuthProvider } from './context/AuthContext';
@@ -38,8 +38,8 @@ const queryClient = new QueryClient({
 
 function PageFallback() {
   return (
-    <div className="flex-1 flex items-center justify-center py-16">
-      <Spinner size="md" />
+    <div className="flex-1 w-full max-w-md mx-auto px-6 pt-safe py-6">
+      <ScanListSkeleton count={3} />
     </div>
   );
 }

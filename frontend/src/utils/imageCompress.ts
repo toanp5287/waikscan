@@ -49,9 +49,10 @@ export function validateImageFile(file: File): void {
   }
 }
 
-export async function compressImage(
+export async function compressWorkoutImage(
   file: File,
-  maxWidth = IMAGE_CONFIG.MAX_DIMENSION_PX
+  maxDimension = IMAGE_CONFIG.MAX_DIMENSION_PX,
+  quality = IMAGE_CONFIG.INITIAL_QUALITY
 ): Promise<File> {
   validateImageFile(file);
 
@@ -68,13 +69,10 @@ export async function compressImage(
     throw error;
   }
 
-  const scale = image.width > maxWidth ? maxWidth / image.width : 1;
+  const longestEdge = Math.max(image.width, image.height);
+  const scale = longestEdge > maxDimension ? maxDimension / longestEdge : 1;
   const width = Math.max(1, Math.round(image.width * scale));
   const height = Math.max(1, Math.round(image.height * scale));
-
-  if (scale === 1 && file.size <= IMAGE_CONFIG.TARGET_COMPRESSED_BYTES) {
-    return file;
-  }
 
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -85,17 +83,19 @@ export async function compressImage(
     throw new Error('Trình duyệt không hỗ trợ xử lý nén ảnh.');
   }
 
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(image, 0, 0, width, height);
 
-  let quality = IMAGE_CONFIG.INITIAL_QUALITY;
-  let blob = await canvasToBlob(canvas, 'image/jpeg', quality);
+  let currentQuality = quality;
+  let blob = await canvasToBlob(canvas, 'image/jpeg', currentQuality);
 
   while (
     blob.size > IMAGE_CONFIG.TARGET_COMPRESSED_BYTES &&
-    quality > IMAGE_CONFIG.MIN_QUALITY
+    currentQuality > IMAGE_CONFIG.MIN_QUALITY
   ) {
-    quality = Math.max(IMAGE_CONFIG.MIN_QUALITY, quality - 0.1);
-    blob = await canvasToBlob(canvas, 'image/jpeg', quality);
+    currentQuality = Math.max(IMAGE_CONFIG.MIN_QUALITY, currentQuality - 0.1);
+    blob = await canvasToBlob(canvas, 'image/jpeg', currentQuality);
   }
 
   const baseName = file.name.replace(/\.[^.]+$/, '') || 'walkscan';
@@ -104,3 +104,5 @@ export async function compressImage(
     lastModified: Date.now(),
   });
 }
+
+export const compressImage = compressWorkoutImage;
