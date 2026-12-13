@@ -18,12 +18,12 @@ workflows:
       - name: Build unsigned iOS archive
         script: |
           cd frontend/ios/App
-          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -archivePath $CM_BUILD_DIR/App.xcarchive archive CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -archivePath "$CM_BUILD_DIR/App.xcarchive" archive CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
       - name: Package into .ipa
         script: |
-          mkdir -p $CM_BUILD_DIR/Payload $CM_CLONE_DIR/build/ios/ipa
-          cp -r $CM_BUILD_DIR/App.xcarchive/Products/Applications/App.app $CM_BUILD_DIR/Payload/
-          cd $CM_BUILD_DIR
-          zip -r $CM_CLONE_DIR/build/ios/ipa/WalkScan-unsigned.ipa Payload
+          mkdir -p "$CM_BUILD_DIR/Payload" "$CM_BUILD_DIR/build/ios/ipa"
+          cp -r "$CM_BUILD_DIR/App.xcarchive/Products/Applications/App.app" "$CM_BUILD_DIR/Payload/"
+          cd "$CM_BUILD_DIR"
+          zip -r "$CM_BUILD_DIR/build/ios/ipa/WalkScan-unsigned.ipa" Payload
     artifacts:
       - build/ios/ipa/*.ipa
