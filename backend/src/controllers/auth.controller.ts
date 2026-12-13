@@ -8,17 +8,39 @@ import {
 } from '../services/auth.service';
 import { AppError } from '../utils/appError';
 
+const MOBILE_STATE_VALUE = 'platform=mobile';
+const MOBILE_DEEP_LINK_CALLBACK = 'walkscan://auth/callback';
+
 const callbackQuerySchema = z.object({
   code: z.string().min(1, 'Thiếu mã xác thực từ Google.'),
 });
 
+function buildAuthCallbackUrl(
+  isMobile: boolean,
+  params: { token?: string; error?: string }
+): string {
+  const redirectUrl = isMobile
+    ? new URL(MOBILE_DEEP_LINK_CALLBACK)
+    : new URL('/auth/callback', env.FRONTEND_URL);
+
+  if (params.token) {
+    redirectUrl.searchParams.set('token', params.token);
+  }
+  if (params.error) {
+    redirectUrl.searchParams.set('error', params.error);
+  }
+
+  return redirectUrl.toString();
+}
+
 export function redirectToGoogle(
-  _req: Request,
+  req: Request,
   res: Response,
   next: NextFunction
 ): void {
   try {
-    const authUrl = getGoogleAuthUrl();
+    const isMobile = req.query.platform === 'mobile';
+    const authUrl = getGoogleAuthUrl(isMobile ? MOBILE_STATE_VALUE : undefined);
     res.redirect(authUrl);
   } catch (error: unknown) {
     next(error);
@@ -31,19 +53,21 @@ export async function googleCallback(
   next: NextFunction
 ): Promise<void> {
   try {
+    const isMobile = req.query.state === MOBILE_STATE_VALUE;
+
     if (typeof req.query.error === 'string') {
-      const errorRedirect = new URL('/auth/callback', env.FRONTEND_URL);
-      errorRedirect.searchParams.set('error', 'Đăng nhập Google đã bị hủy.');
-      res.redirect(errorRedirect.toString());
+      res.redirect(
+        buildAuthCallbackUrl(isMobile, {
+          error: 'Đăng nhập Google đã bị hủy.',
+        })
+      );
       return;
     }
 
     const { code } = callbackQuerySchema.parse(req.query);
     const { token } = await handleGoogleCallback(code);
 
-    const redirectUrl = new URL('/auth/callback', env.FRONTEND_URL);
-    redirectUrl.searchParams.set('token', token);
-    res.redirect(redirectUrl.toString());
+    res.redirect(buildAuthCallbackUrl(isMobile, { token }));
   } catch (error: unknown) {
     next(error);
   }

@@ -5,6 +5,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { authApi } from '../api/auth.api';
 import { QUERY_KEYS } from '../constants/config';
@@ -49,6 +51,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
   });
 
   const loginWithGoogle = useCallback(() => {
+    if (Capacitor.isNativePlatform()) {
+      void Browser.open({ url: authApi.getGoogleLoginUrl('mobile') });
+      return;
+    }
     window.location.assign(authApi.getGoogleLoginUrl());
   }, []);
 

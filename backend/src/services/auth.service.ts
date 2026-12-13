@@ -31,12 +31,13 @@ const GOOGLE_OAUTH_SCOPES = [
   'https://www.googleapis.com/auth/userinfo.profile',
 ];
 
-export function getGoogleAuthUrl(): string {
+export function getGoogleAuthUrl(state?: string): string {
   const oauthClient = createOAuthClient();
   return oauthClient.generateAuthUrl({
     access_type: 'online',
     prompt: 'select_account',
     scope: GOOGLE_OAUTH_SCOPES,
+    ...(state ? { state } : {}),
   });
 }
 

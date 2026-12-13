@@ -3,8 +3,9 @@ import type { ApiResponse, UserProfile } from '../types';
 import { axiosClient } from './axiosClient';
 
 export const authApi = {
-  getGoogleLoginUrl(): string {
-    return `${API_BASE_URL}/auth/google`;
+  getGoogleLoginUrl(platform?: 'mobile'): string {
+    const baseUrl = `${API_BASE_URL}/auth/google`;
+    return platform === 'mobile' ? `${baseUrl}?platform=mobile` : baseUrl;
   },
 
   async getMe(): Promise<UserProfile> {

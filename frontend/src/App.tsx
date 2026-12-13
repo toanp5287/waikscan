@@ -5,6 +5,7 @@ import { Spinner } from './components/common/Spinner';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { ROUTES } from './constants/config';
 import { AuthProvider } from './context/AuthContext';
+import { useNativeApp } from './hooks/useNativeApp';
 import { AuthCallbackPage } from './pages/AuthCallbackPage';
 import { LoginPage } from './pages/LoginPage';
 import { ScanPage } from './pages/ScanPage';
@@ -43,11 +44,17 @@ function PageFallback() {
   );
 }
 
+function NativeAppBridge() {
+  useNativeApp();
+  return null;
+}
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
+          <NativeAppBridge />
           <Suspense fallback={<PageFallback />}>
             <Routes>
               <Route path={ROUTES.LOGIN} element={<LoginPage />} />
