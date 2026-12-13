@@ -11,7 +11,7 @@ const NAV_ITEMS = [
 
 export function BottomNav() {
   return (
-    <footer className="fixed bottom-0 left-0 right-0 z-30 pointer-events-none">
+    <footer className="fixed bottom-0 left-0 right-0 z-30 pointer-events-none pb-safe">
       <div className="w-full max-w-md mx-auto px-5 pb-4 pt-2 pointer-events-auto">
         <nav
           aria-label="Điều hướng chính"

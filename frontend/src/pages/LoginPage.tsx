@@ -16,7 +16,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-dvh w-full max-w-md mx-auto flex flex-col justify-between overflow-hidden bg-background">
+    <div className="relative min-h-dvh w-full max-w-md mx-auto flex flex-col justify-between overflow-hidden bg-background pt-safe">
       <div
         className="pointer-events-none absolute inset-0 ambient-emerald-glow"
         aria-hidden="true"
@@ -86,12 +86,14 @@ export function LoginPage() {
         </section>
       </main>
 
-      <footer className="relative z-10 w-full px-6 pb-6 pt-2 flex flex-col items-center">
-        <div className="glass-pill inline-flex items-center justify-center gap-2 rounded-full px-4 py-2">
-          <Share className="w-3.5 h-3.5 text-on-surface-variant" />
-          <span className="text-[12px] font-medium text-on-surface-variant">
-            Mở Safari → Thêm vào Màn hình chính
-          </span>
+      <footer className="relative z-10 w-full pb-safe">
+        <div className="w-full px-6 pb-6 pt-2 flex flex-col items-center">
+          <div className="glass-pill inline-flex items-center justify-center gap-2 rounded-full px-4 py-2">
+            <Share className="w-3.5 h-3.5 text-on-surface-variant" />
+            <span className="text-[12px] font-medium text-on-surface-variant">
+              Mở Safari → Thêm vào Màn hình chính
+            </span>
+          </div>
         </div>
       </footer>
     </div>

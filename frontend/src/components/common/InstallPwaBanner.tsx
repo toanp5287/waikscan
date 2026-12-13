@@ -10,7 +10,7 @@ export function InstallPwaBanner() {
   }
 
   return (
-    <div className="px-5 pt-3 relative z-20">
+    <div className="px-5 pt-3 pb-safe relative z-20">
       <div
         role="region"
         aria-label="Cài đặt ứng dụng WalkScan"

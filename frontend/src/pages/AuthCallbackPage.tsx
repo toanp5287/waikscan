@@ -37,7 +37,7 @@ export function AuthCallbackPage() {
   }, [searchParams, completeLogin, navigate]);
 
   return (
-    <div className="min-h-dvh w-full max-w-md mx-auto flex flex-col items-center justify-center px-6 bg-background text-center gap-4">
+    <div className="min-h-dvh w-full max-w-md mx-auto flex flex-col items-center justify-center px-6 pt-safe pb-safe bg-background text-center gap-4">
       {errorMessage ? (
         <div className="glass-card w-full rounded-[24px] p-6 flex flex-col items-center gap-4">
           <p className="text-[15px] text-error font-medium">{errorMessage}</p>

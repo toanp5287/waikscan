@@ -17,8 +17,9 @@ export function Header({ user, onLogout }: HeaderProps) {
   const todayLabel = formatVietnamDate();
 
   return (
-    <header className="relative z-10 w-full px-6 pt-5 pb-3 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-3 min-w-0">
+    <header className="sticky top-0 z-20 w-full pt-safe bg-[#09090b]/85 backdrop-blur-md border-b border-white/5">
+      <div className="w-full px-6 pt-4 pb-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
         {user.avatarUrl ? (
           <img
             src={user.avatarUrl}
@@ -58,6 +59,7 @@ export function Header({ user, onLogout }: HeaderProps) {
         >
           <LogOut className="w-4 h-4" aria-hidden="true" />
         </button>
+      </div>
       </div>
     </header>
   );

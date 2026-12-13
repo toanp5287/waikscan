@@ -21,10 +21,10 @@ export function ProfilePage() {
 
   return (
     <>
-      <header className="relative z-10 w-full px-6 pt-5 pb-3">
-        <h1 className="text-[24px] font-semibold tracking-tight text-on-background">
-          Cá nhân
-        </h1>
+      <header className="sticky top-0 z-20 w-full pt-safe bg-[#09090b]/85 backdrop-blur-md border-b border-white/5">
+        <div className="px-6 pt-4 pb-3">
+          <h1 className="text-[24px] font-semibold tracking-tight text-on-background">Cá nhân</h1>
+        </div>
       </header>
 
       <main className="relative z-10 flex-1 flex flex-col px-6 pb-4 gap-4">
