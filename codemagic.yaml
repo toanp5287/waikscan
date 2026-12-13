@@ -1,0 +1,45 @@
+$yaml = @'
+workflows:
+  ios-unsigned-ipa:
+    name: WalkScan iOS Unsigned IPA
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      node: 22
+      xcode: latest
+      vars:
+        VITE_API_URL: "https://waikscan.onrender.com/api"
+    scripts:
+      - name: Build web & sync Capacitor iOS
+        script: |
+          cd frontend
+          npm ci --legacy-peer-deps
+          npm run build
+          npx cap sync ios
+      - name: Build unsigned iOS archive
+        script: |
+          cd frontend/ios/App
+          xcodebuild -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath $CM_BUILD_DIR/App.xcarchive \
+            archive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Package into .ipa
+        script: |
+          mkdir -p $CM_BUILD_DIR/Payload $CM_CLONE_DIR/build/ios/ipa
+          cp -r $CM_BUILD_DIR/App.xcarchive/Products/Applications/App.app $CM_BUILD_DIR/Payload/
+          cd $CM_BUILD_DIR
+          zip -r $CM_CLONE_DIR/build/ios/ipa/WalkScan-unsigned.ipa Payload
+    artifacts:
+      - build/ios/ipa/*.ipa
+'@
+
+[System.IO.File]::WriteAllText("D:\walkscan\codemagic.yaml", $yaml, (New-Object System.Text.UTF8Encoding $false))
+
+git add codemagic.yaml
+git commit -m "ci: add codemagic ios build workflow"
+git push
