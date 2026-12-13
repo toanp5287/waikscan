@@ -7,6 +7,7 @@ import { scanApi } from '../api/scan.api';
 import { QUERY_KEYS } from '../constants/config';
 import type { ReactionType, SquadDailyFeed } from '../types';
 import { extractErrorMessage } from '../utils/formatters';
+import { triggerHaptic } from '../utils/haptic.util';
 import {
   applyOptimisticComment,
   applyOptimisticDeleteComment,
@@ -100,13 +101,18 @@ export function useScanSocial() {
     deleteCommentMutation.error;
 
   return {
-    toggleReaction: (scanId: string, type: ReactionType) =>
-      reactionMutation.mutate({ scanId, type }),
+    toggleReaction: (scanId: string, type: ReactionType) => {
+      triggerHaptic(15);
+      reactionMutation.mutate({ scanId, type });
+    },
     submitComment: (
       scanId: string,
       content: string,
       parentId?: string | null
-    ) => commentMutation.mutate({ scanId, content, parentId }),
+    ) => {
+      triggerHaptic(15);
+      commentMutation.mutate({ scanId, content, parentId });
+    },
     removeComment: (scanId: string, commentId: string) =>
       deleteCommentMutation.mutate({ scanId, commentId }),
     isTogglingReaction: false,

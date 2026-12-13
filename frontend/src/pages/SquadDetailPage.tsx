@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AlertCircle, ArrowLeft, Flame } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ImageLightboxModal } from '../components/common/ImageLightboxModal';
-import { Spinner } from '../components/common/Spinner';
+import { ScanListSkeleton } from '../components/common/ScanListSkeleton';
 import { SquadDateNavigator } from '../components/squad/SquadDateNavigator';
 import { SquadMemberFeedCard } from '../components/squad/SquadMemberFeedCard';
 import { ROUTES } from '../constants/config';
@@ -110,9 +110,7 @@ export function SquadDetailPage() {
         )}
 
         {isLoading ? (
-          <div className="py-10">
-            <Spinner label="Đang tải ảnh quét tổ đội..." />
-          </div>
+          <ScanListSkeleton />
         ) : (
           <section
             className="flex flex-col gap-3"

@@ -44,7 +44,7 @@ export function ScanReactionBar({
               aria-label={label}
               aria-pressed={isActive}
               className={[
-                'h-8 px-2.5 rounded-full inline-flex items-center gap-1 text-[12px] font-semibold tabular-nums transition-all active:scale-95 cursor-pointer disabled:opacity-50',
+                'tap-scale h-8 px-2.5 rounded-full inline-flex items-center gap-1 text-[12px] font-semibold tabular-nums transition-colors cursor-pointer disabled:opacity-50',
                 isActive
                   ? 'bg-emerald-accent/20 border border-emerald-accent/60 text-emerald-soft shadow-[0_0_12px_rgba(16,185,129,0.28)]'
                   : 'bg-white/5 border border-white/10 text-on-surface-variant hover:bg-white/10',

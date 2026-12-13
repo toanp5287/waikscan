@@ -4,6 +4,7 @@ import { scanApi } from '../api/scan.api';
 import { QUERY_KEYS } from '../constants/config';
 import type { CreateScanResult } from '../types';
 import { extractErrorMessage } from '../utils/formatters';
+import { triggerHaptic } from '../utils/haptic.util';
 import { compressImage } from '../utils/imageCompress';
 
 export function useScanUpload() {
@@ -18,6 +19,7 @@ export function useScanUpload() {
       return scanApi.uploadAndScan(compressed);
     },
     onSuccess: (data) => {
+      triggerHaptic([20, 40, 20]);
       setLatestResult(data);
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.SCANS });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ME });

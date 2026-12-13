@@ -36,7 +36,27 @@
     color: #ffffff;
     font-family: "Inter", sans-serif;
     min-height: 100dvh;
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
   }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  input,
+  textarea {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+}
+
+.tap-scale {
+  @apply transition-transform duration-150 active:scale-[0.97];
 }
 
 .pt-safe {

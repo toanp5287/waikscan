@@ -1,6 +1,7 @@
 import { History, ScanLine, User, Users } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { ROUTES } from '../../constants/config';
+import { triggerHaptic } from '../../utils/haptic.util';
 
 const NAV_ITEMS = [
   { to: ROUTES.HOME, label: 'Quét ảnh', icon: ScanLine },
@@ -22,9 +23,10 @@ export function BottomNav() {
               key={to}
               to={to}
               end={to === ROUTES.HOME}
+              onClick={() => triggerHaptic(15)}
               className={({ isActive }) =>
                 [
-                  'min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-full transition-colors',
+                  'tap-scale min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-full transition-colors',
                   isActive
                     ? 'bg-emerald-accent/15 border border-emerald-accent/30 text-emerald-accent'
                     : 'text-on-surface-variant hover:text-on-surface border border-transparent',

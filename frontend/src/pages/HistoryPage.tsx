@@ -3,7 +3,7 @@ import { AlertCircle, History } from 'lucide-react';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { EmptyState } from '../components/common/EmptyState';
 import { ImageLightboxModal } from '../components/common/ImageLightboxModal';
-import { Spinner } from '../components/common/Spinner';
+import { ScanListSkeleton } from '../components/common/ScanListSkeleton';
 import { DailyScanGroupCard } from '../components/history/DailyScanGroupCard';
 import { HistoryDateNavigator } from '../components/history/HistoryDateNavigator';
 import { HistorySummaryCard } from '../components/scan/HistorySummaryCard';
@@ -83,9 +83,7 @@ export function HistoryPage() {
           aria-label="Danh sách lịch sử"
         >
           {isLoading ? (
-            <div className="py-10">
-              <Spinner label="Đang tải lịch sử tập luyện..." />
-            </div>
+            <ScanListSkeleton />
           ) : dailyGroups.length === 0 ? (
             <EmptyState
               icon={<History className="w-6 h-6" />}

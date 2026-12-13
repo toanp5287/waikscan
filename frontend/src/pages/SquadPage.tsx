@@ -3,7 +3,7 @@ import { AlertCircle, CheckCircle2, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { EmptyState } from '../components/common/EmptyState';
-import { Spinner } from '../components/common/Spinner';
+import { ScanListSkeleton } from '../components/common/ScanListSkeleton';
 import { CreateSquadForm } from '../components/squad/CreateSquadForm';
 import { JoinSquadForm } from '../components/squad/JoinSquadForm';
 import { SquadCard } from '../components/squad/SquadCard';
@@ -75,9 +75,7 @@ export function SquadPage() {
           </h2>
 
           {isLoading ? (
-            <div className="py-8">
-              <Spinner label="Đang tải danh sách tổ đội..." />
-            </div>
+            <ScanListSkeleton />
           ) : squads.length === 0 ? (
             <EmptyState
               icon={<Users className="w-6 h-6" />}

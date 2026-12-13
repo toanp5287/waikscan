@@ -115,7 +115,7 @@ export function ScanCommentSection({
           type="submit"
           disabled={isSubmitting || !content.trim()}
           aria-label="Gửi bình luận"
-          className="w-9 h-9 rounded-full bg-emerald-accent text-on-emerald-accent flex items-center justify-center shrink-0 transition-opacity hover:opacity-90 disabled:opacity-40 cursor-pointer"
+          className="tap-scale w-9 h-9 rounded-full bg-emerald-accent text-on-emerald-accent flex items-center justify-center shrink-0 transition-opacity hover:opacity-90 disabled:opacity-40 cursor-pointer"
         >
           <Send className="w-4 h-4" />
         </button>
