@@ -1,0 +1,79 @@
+import { lazy, Suspense } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Spinner } from './components/common/Spinner';
+import { ProtectedRoute } from './components/layout/ProtectedRoute';
+import { ROUTES } from './constants/config';
+import { AuthProvider } from './context/AuthContext';
+import { AuthCallbackPage } from './pages/AuthCallbackPage';
+import { LoginPage } from './pages/LoginPage';
+import { ScanPage } from './pages/ScanPage';
+
+const HistoryPage = lazy(() =>
+  import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage }))
+);
+const SquadPage = lazy(() =>
+  import('./pages/SquadPage').then((m) => ({ default: m.SquadPage }))
+);
+const SquadDetailPage = lazy(() =>
+  import('./pages/SquadDetailPage').then((m) => ({
+    default: m.SquadDetailPage,
+  }))
+);
+const ProfilePage = lazy(() =>
+  import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage }))
+);
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60 * 1000,
+      gcTime: 10 * 60 * 1000,
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
+
+function PageFallback() {
+  return (
+    <div className="flex-1 flex items-center justify-center py-16">
+      <Spinner size="md" />
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <BrowserRouter>
+          <Suspense fallback={<PageFallback />}>
+            <Routes>
+              <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+              <Route
+                path={ROUTES.AUTH_CALLBACK}
+                element={<AuthCallbackPage />}
+              />
+
+              <Route element={<ProtectedRoute />}>
+                <Route path={ROUTES.HOME} element={<ScanPage />} />
+                <Route path={ROUTES.SQUADS} element={<SquadPage />} />
+                <Route
+                  path={ROUTES.SQUAD_DETAIL}
+                  element={<SquadDetailPage />}
+                />
+                <Route path={ROUTES.HISTORY} element={<HistoryPage />} />
+                <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
+              </Route>
+
+              <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;

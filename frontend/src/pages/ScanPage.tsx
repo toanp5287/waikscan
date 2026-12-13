@@ -1,0 +1,84 @@
+import { AlertCircle } from 'lucide-react';
+import { Header } from '../components/layout/Header';
+import { CameraBox } from '../components/scan/CameraBox';
+import { ScanResultCard } from '../components/scan/ScanResultCard';
+import { StreakBanner } from '../components/scan/StreakBanner';
+import { TodaySummaryCard } from '../components/scan/TodaySummaryCard';
+import { useAuth } from '../hooks/useAuth';
+import { useCameraInput } from '../hooks/useCameraInput';
+import { useScanHistory } from '../hooks/useScanHistory';
+import { useScanUpload } from '../hooks/useScanUpload';
+
+export function ScanPage() {
+  const { user, logout } = useAuth();
+  const { todaySummary } = useScanHistory(1, 30);
+  const { uploadImage, resetResult, result, isScanning, scanError } =
+    useScanUpload();
+
+  const {
+    cameraInputRef,
+    galleryInputRef,
+    previewUrl,
+    openCamera,
+    openGallery,
+    handleFileChange,
+    clearPreview,
+  } = useCameraInput(uploadImage);
+
+  const handleScanAnother = () => {
+    resetResult();
+    clearPreview();
+  };
+
+  if (!user) return null;
+
+  const activeStreak = result?.streak ?? user.streak;
+
+  return (
+    <>
+      <Header user={user} onLogout={logout} />
+
+      <main className="relative z-10 flex-1 flex flex-col px-6 pb-4 gap-4">
+        <StreakBanner
+          streak={activeStreak}
+          isPersonalStreakLitToday={
+            result?.streakUpdate?.isStreakLitToday ?? false
+          }
+          litSquads={result?.streakUpdate?.litSquads ?? []}
+        />
+
+        {scanError && (
+          <div className="rounded-2xl px-4 py-3 bg-error/15 border border-error/35 flex items-center gap-2.5 text-[13px] text-error">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{scanError}</span>
+          </div>
+        )}
+
+        {result ? (
+          <ScanResultCard
+            scan={result.scan}
+            previewUrl={previewUrl}
+            onScanAnother={handleScanAnother}
+          />
+        ) : (
+          <>
+            <TodaySummaryCard
+              calories={todaySummary.calories}
+              durationMinutes={todaySummary.durationMinutes}
+              sessions={todaySummary.sessions}
+            />
+            <CameraBox
+              cameraInputRef={cameraInputRef}
+              galleryInputRef={galleryInputRef}
+              previewUrl={previewUrl}
+              isScanning={isScanning}
+              onOpenCamera={openCamera}
+              onOpenGallery={openGallery}
+              onFileChange={handleFileChange}
+            />
+          </>
+        )}
+      </main>
+    </>
+  );
+}

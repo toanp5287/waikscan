@@ -1,0 +1,129 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String        @id @default(cuid())
+  googleId      String        @unique @map("google_id")
+  email         String        @unique
+  name          String
+  avatarUrl     String?       @map("avatar_url")
+  driveFolderId String?       @map("drive_folder_id")
+
+  // Chuỗi cá nhân
+  currentStreak Int           @default(0) @map("current_streak")
+  longestStreak Int           @default(0) @map("longest_streak")
+  lastScanDate  String?       @map("last_scan_date") // Định dạng "YYYY-MM-DD" theo giờ VN
+
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  scans         ScanRecord[]
+  memberships   SquadMember[]
+  reactions     ScanReaction[]
+  comments      ScanComment[]
+
+  @@map("users")
+}
+
+model ScanRecord {
+  id              String   @id @default(cuid())
+  userId          String   @map("user_id")
+  calories        Float
+  durationMinutes Float?   @map("duration_minutes")
+  distanceKm      Float?   @map("distance_km")
+  confidence      String   @default("HIGH")
+  driveFileId     String   @map("drive_file_id")
+  driveFileUrl    String   @map("drive_file_url")
+  thumbnailUrl    String   @map("thumbnail_url")
+  note            String?
+  scanDate        String?        @map("scan_date") // Định dạng "YYYY-MM-DD" theo giờ VN
+  scannedAt       DateTime       @default(now()) @map("scanned_at")
+  createdAt       DateTime       @default(now()) @map("created_at")
+
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reactions       ScanReaction[]
+  comments        ScanComment[]
+
+  @@index([userId, scannedAt(sort: Desc)])
+  @@index([userId, scanDate])
+  @@map("scan_records")
+}
+
+model Squad {
+  id                String        @id @default(cuid())
+  name              String
+  inviteCode        String        @unique @map("invite_code") // Mã mời 6 ký tự (VD: WS84K2)
+  maxMembers        Int           @default(6) @map("max_members") // Từ 2 (chuỗi đôi) đến 6 người
+  ownerId           String        @map("owner_id")
+
+  // Chuỗi tổ đội
+  currentStreak     Int           @default(0) @map("current_streak")
+  longestStreak     Int           @default(0) @map("longest_streak")
+  lastCompletedDate String?       @map("last_completed_date") // Ngày cả nhóm cùng hoàn thành ("YYYY-MM-DD")
+
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  members           SquadMember[]
+
+  @@map("squads")
+}
+
+model SquadMember {
+  id           String   @id @default(cuid())
+  squadId      String   @map("squad_id")
+  userId       String   @map("user_id")
+  lastScanDate String?  @map("last_scan_date") // Ngày gần nhất thành viên này up ảnh ("YYYY-MM-DD")
+  joinedAt     DateTime @default(now()) @map("joined_at")
+
+  squad        Squad    @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([squadId, userId])
+  @@index([userId])
+  @@map("squad_members")
+}
+
+enum ReactionType {
+  LIKE
+  HEART
+  HAHA
+}
+
+model ScanReaction {
+  id        String       @id @default(uuid())
+  scanId    String       @map("scan_id")
+  userId    String       @map("user_id")
+  type      ReactionType
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  scan      ScanRecord   @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([scanId, userId])
+  @@index([scanId])
+  @@map("scan_reactions")
+}
+
+model ScanComment {
+  id        String        @id @default(uuid())
+  scanId    String        @map("scan_id")
+  userId    String        @map("user_id")
+  parentId  String?       @map("parent_id")
+  content   String
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  scan      ScanRecord    @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent    ScanComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   ScanComment[] @relation("CommentReplies")
+
+  @@index([scanId, createdAt])
+  @@index([parentId])
+  @@map("scan_comments")
+}
