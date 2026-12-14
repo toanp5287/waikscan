@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.signUserJwt = signUserJwt;
 exports.getGoogleAuthUrl = getGoogleAuthUrl;
 exports.handleGoogleCallback = handleGoogleCallback;
+exports.handleGoogleCodeLogin = handleGoogleCodeLogin;
 exports.handleGoogleGisLogin = handleGoogleGisLogin;
 exports.getCurrentUser = getCurrentUser;
 const googleapis_1 = require("googleapis");
@@ -51,50 +52,86 @@ function getGoogleAuthUrl(state) {
         ...(state ? { state } : {}),
     });
 }
-async function handleGoogleCallback(code) {
-    try {
-        const oauthClient = (0, google_1.createOAuthClient)();
-        const { tokens } = await oauthClient.getToken(code);
-        oauthClient.setCredentials(tokens);
+async function exchangeGoogleCodeForSession(code, redirectUri) {
+    const oauthClient = (0, google_1.createOAuthClient)(redirectUri);
+    const { tokens } = await oauthClient.getToken(code);
+    oauthClient.setCredentials(tokens);
+    let googleId;
+    let email;
+    let name;
+    let avatarUrl = null;
+    if (tokens.id_token) {
+        const ticket = await oauthClient.verifyIdToken({
+            idToken: tokens.id_token,
+            audience: env_1.env.GOOGLE_CLIENT_ID,
+        });
+        const payload = ticket.getPayload();
+        googleId = payload?.sub;
+        email = payload?.email;
+        name = payload?.name;
+        avatarUrl = payload?.picture ?? null;
+    }
+    if (!googleId || !email) {
         const oauth2 = googleapis_1.google.oauth2({ version: 'v2', auth: oauthClient });
         const { data: profile } = await oauth2.userinfo.get();
-        if (!profile.id || !profile.email) {
-            throw new appError_1.AppError('Không lấy được thông tin tài khoản Google hợp lệ.', 400);
-        }
-        const tokenUpdateFields = {};
-        if (tokens.access_token) {
-            tokenUpdateFields.googleAccessToken = tokens.access_token;
-        }
-        if (tokens.refresh_token) {
-            tokenUpdateFields.googleRefreshToken = tokens.refresh_token;
-        }
-        const user = await prisma_1.prisma.user.upsert({
-            where: { googleId: profile.id },
-            update: {
-                email: profile.email,
-                name: profile.name || profile.email.split('@')[0],
-                avatarUrl: profile.picture ?? null,
-                ...tokenUpdateFields,
-            },
-            create: {
-                googleId: profile.id,
-                email: profile.email,
-                name: profile.name || profile.email.split('@')[0],
-                avatarUrl: profile.picture ?? null,
-                ...tokenUpdateFields,
-            },
-        });
-        const token = signUserJwt(user.id);
-        return {
-            token,
-            user: buildAuthUserProfile(user),
-        };
+        googleId = profile.id ?? undefined;
+        email = profile.email ?? undefined;
+        name = profile.name ?? undefined;
+        avatarUrl = profile.picture ?? null;
+    }
+    if (!googleId || !email) {
+        throw new appError_1.AppError('Không lấy được thông tin tài khoản Google hợp lệ.', 400);
+    }
+    const tokenUpdateFields = {};
+    if (tokens.access_token) {
+        tokenUpdateFields.googleAccessToken = tokens.access_token;
+    }
+    if (tokens.refresh_token) {
+        tokenUpdateFields.googleRefreshToken = tokens.refresh_token;
+    }
+    const user = await prisma_1.prisma.user.upsert({
+        where: { googleId },
+        update: {
+            email,
+            name: name || email.split('@')[0],
+            avatarUrl,
+            ...tokenUpdateFields,
+        },
+        create: {
+            googleId,
+            email,
+            name: name || email.split('@')[0],
+            avatarUrl,
+            ...tokenUpdateFields,
+        },
+    });
+    const token = signUserJwt(user.id);
+    return {
+        token,
+        user: buildAuthUserProfile(user),
+    };
+}
+async function handleGoogleCallback(code) {
+    try {
+        return await exchangeGoogleCodeForSession(code);
     }
     catch (error) {
         if (error instanceof appError_1.AppError) {
             throw error;
         }
         console.error('[Google OAuth Callback Error]', error);
+        throw new appError_1.AppError('Đăng nhập Google thất bại. Vui lòng thử lại.', 401);
+    }
+}
+async function handleGoogleCodeLogin(code) {
+    try {
+        return await exchangeGoogleCodeForSession(code, 'postmessage');
+    }
+    catch (error) {
+        if (error instanceof appError_1.AppError) {
+            throw error;
+        }
+        console.error('[Google Popup Code Login Error]', error);
         throw new appError_1.AppError('Đăng nhập Google thất bại. Vui lòng thử lại.', 401);
     }
 }

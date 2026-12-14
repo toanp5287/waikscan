@@ -1,21 +1,19 @@
 import { useState } from 'react';
-import { Capacitor } from '@capacitor/core';
 import {
   Camera,
-  Compass,
-  Export,
   HardDrives,
   Sparkle,
+  WarningCircle,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import { Navigate } from 'react-router-dom';
-import { authApi } from '../api/auth.api';
 import { GoogleGIcon } from '../components/common/BrandIcons';
+import { Spinner } from '../components/common/Spinner';
 import { WalkMascot } from '../components/WalkMascot';
 import { ROUTES } from '../constants/config';
 import { useAuth } from '../hooks/useAuth';
+import { useGooglePopupLogin } from '../hooks/useGooglePopupLogin';
 import { triggerHaptic } from '../utils/haptic.util';
-import { isIosStandalonePWA } from '../utils/pwa';
 
 const LOCAL_BG_URL = '/images/treadmill-bg.jpg';
 const FALLBACK_BG_URL =
@@ -57,16 +55,13 @@ const LOGIN_FEATURES: ReadonlyArray<LoginFeatureItem> = [
 ];
 
 export function LoginPage() {
-  const { isAuthenticated, loginWithGoogle } = useAuth();
+  const { isAuthenticated } = useAuth();
+  const { startGoogleLogin, isSigningIn, errorMessage } = useGooglePopupLogin();
   const [bgSrc, setBgSrc] = useState<string>(LOCAL_BG_URL);
 
   if (isAuthenticated) {
     return <Navigate to={ROUTES.HOME} replace />;
   }
-
-  const isNative = Capacitor.isNativePlatform();
-  const isIosPwa = isIosStandalonePWA();
-  const googleLoginHref = authApi.getGoogleLoginUrl();
 
   return (
     <div className="fixed inset-0 flex flex-col justify-between h-[100dvh] w-full overflow-hidden bg-[#0b1116] select-none overscroll-none">
@@ -143,60 +138,41 @@ export function LoginPage() {
         </div>
 
         <div className="flex flex-col items-center gap-3 shrink-0">
-          {isNative ? (
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic(15);
-                loginWithGoogle();
-              }}
-              className="active:scale-95 transition-transform duration-150 ease-out google-cta-shadow min-h-[52px] w-full inline-flex items-center justify-center gap-3 rounded-full bg-primary-button text-on-primary-button px-6 py-4 text-[16px] font-semibold hover:opacity-95 cursor-pointer"
+          {errorMessage && (
+            <div
+              role="alert"
+              className="w-full rounded-2xl px-3.5 py-2.5 bg-red-500/15 border border-red-400/35 backdrop-blur-xl flex items-start gap-2.5 text-[12.5px] leading-relaxed text-red-200"
             >
-              <GoogleGIcon className="w-5 h-5 shrink-0" />
-              <span>Đăng nhập bằng Google</span>
-            </button>
-          ) : (
-            <a
-              href={googleLoginHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => triggerHaptic(15)}
-              className="active:scale-95 transition-transform duration-150 ease-out google-cta-shadow min-h-[52px] w-full inline-flex items-center justify-center gap-3 rounded-full bg-primary-button text-on-primary-button px-6 py-4 text-[16px] font-semibold hover:opacity-95 cursor-pointer"
-            >
-              <GoogleGIcon className="w-5 h-5 shrink-0" />
-              <span>Đăng nhập bằng Google</span>
-            </a>
-          )}
-
-          {isIosPwa && (
-            <div className="w-full rounded-2xl px-3.5 py-2.5 bg-[#0b1116]/90 border border-emerald-accent/30 backdrop-blur-xl flex items-start gap-2.5 text-[12px] leading-relaxed text-white/80">
-              <Compass
-                className="w-4 h-4 text-emerald-accent shrink-0 mt-0.5"
-                weight="duotone"
+              <WarningCircle
+                className="w-4 h-4 text-red-300 shrink-0 mt-0.5"
+                weight="fill"
                 aria-hidden="true"
               />
-              <span>
-                WalkScan sẽ mở <strong className="text-white">Safari</strong> để bạn đăng nhập
-                Google nhanh (có sẵn tài khoản &amp; bàn phím). Đăng nhập xong chỉ cần quay lại
-                icon <strong className="text-emerald-soft">WalkScan</strong>!
-              </span>
+              <span>{errorMessage}</span>
             </div>
           )}
 
-          {!isNative && !isIosPwa && (
-            <footer className="flex justify-center">
-              <div className="glass-pill inline-flex items-center justify-center gap-2 rounded-full px-4 py-2">
-                <Export
-                  className="w-3.5 h-3.5 text-emerald-soft"
-                  weight="duotone"
-                  aria-hidden="true"
-                />
-                <span className="text-[12px] font-medium text-white/75">
-                  Mở Safari → Thêm vào Màn hình chính
-                </span>
-              </div>
-            </footer>
-          )}
+          <button
+            type="button"
+            disabled={isSigningIn}
+            onClick={() => {
+              triggerHaptic(15);
+              startGoogleLogin();
+            }}
+            className="active:scale-95 transition-transform duration-150 ease-out google-cta-shadow min-h-[52px] w-full inline-flex items-center justify-center gap-3 rounded-full bg-primary-button text-on-primary-button px-6 py-4 text-[16px] font-semibold hover:opacity-95 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+          >
+            {isSigningIn ? (
+              <>
+                <Spinner size="sm" />
+                <span>Đang đăng nhập...</span>
+              </>
+            ) : (
+              <>
+                <GoogleGIcon className="w-5 h-5 shrink-0" />
+                <span>Đăng nhập bằng Google</span>
+              </>
+            )}
+          </button>
         </div>
       </main>
     </div>

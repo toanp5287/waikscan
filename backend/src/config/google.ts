@@ -1,11 +1,11 @@
 import { google } from 'googleapis';
 import { env } from './env';
 
-export function createOAuthClient() {
+export function createOAuthClient(redirectUri?: string) {
   return new google.auth.OAuth2(
     env.GOOGLE_CLIENT_ID,
     env.GOOGLE_CLIENT_SECRET,
-    env.GOOGLE_CALLBACK_URL
+    redirectUri ?? env.GOOGLE_CALLBACK_URL
   );
 }
 

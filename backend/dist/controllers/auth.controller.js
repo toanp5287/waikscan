@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.redirectToGoogle = redirectToGoogle;
 exports.googleCallback = googleCallback;
+exports.googleCodeLogin = googleCodeLogin;
 exports.googleCredentialLogin = googleCredentialLogin;
 exports.logoutHandler = logoutHandler;
 exports.getMe = getMe;
@@ -14,6 +15,9 @@ const MOBILE_STATE_VALUE = 'platform=mobile';
 const MOBILE_DEEP_LINK_CALLBACK = 'walkscan://auth/callback';
 const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
 const callbackQuerySchema = zod_1.z.object({
+    code: zod_1.z.string().min(1, 'Thiếu mã xác thực từ Google.'),
+});
+const googleCodeBodySchema = zod_1.z.object({
     code: zod_1.z.string().min(1, 'Thiếu mã xác thực từ Google.'),
 });
 const gisLoginBodySchema = zod_1.z
@@ -74,6 +78,21 @@ async function googleCallback(req, res, next) {
         const { token } = await (0, auth_service_1.handleGoogleCallback)(code);
         setAuthCookie(res, token);
         res.redirect(buildAuthCallbackUrl(isMobile, { token }));
+    }
+    catch (error) {
+        next(error);
+    }
+}
+async function googleCodeLogin(req, res, next) {
+    try {
+        const { code } = googleCodeBodySchema.parse(req.body ?? {});
+        const result = await (0, auth_service_1.handleGoogleCodeLogin)(code);
+        setAuthCookie(res, result.token);
+        res.status(200).json({
+            success: true,
+            message: 'Đăng nhập Google thành công.',
+            data: result,
+        });
     }
     catch (error) {
         next(error);

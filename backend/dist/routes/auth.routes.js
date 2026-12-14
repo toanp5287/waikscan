@@ -6,6 +6,8 @@ const auth_middleware_1 = require("../middlewares/auth.middleware");
 const router = (0, express_1.Router)();
 router.get('/google', auth_controller_1.redirectToGoogle);
 router.get('/google/callback', auth_controller_1.googleCallback);
+router.post('/google/code', auth_controller_1.googleCodeLogin);
+router.post('/google/token', auth_controller_1.googleCredentialLogin);
 router.post('/google/credential', auth_controller_1.googleCredentialLogin);
 router.post('/logout', auth_controller_1.logoutHandler);
 router.get('/me', auth_middleware_1.authMiddleware, auth_controller_1.getMe);

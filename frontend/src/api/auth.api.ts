@@ -1,6 +1,9 @@
-import { API_BASE_URL } from '../constants/config';
 import type { ApiResponse, UserProfile } from '../types';
 import { axiosClient } from './axiosClient';
+
+export interface GoogleCodePayload {
+  code: string;
+}
 
 export interface GoogleCredentialPayload {
   credential?: string;
@@ -17,16 +20,19 @@ export interface MeResponse extends UserProfile {
 }
 
 export const authApi = {
-  getGoogleLoginUrl(platform?: 'mobile'): string {
-    const baseUrl = `${API_BASE_URL}/auth/google`;
-    return platform === 'mobile' ? `${baseUrl}?platform=mobile` : baseUrl;
+  async loginWithGoogleCode(code: string): Promise<GoogleLoginResponse> {
+    const response = await axiosClient.post<ApiResponse<GoogleLoginResponse>>(
+      '/auth/google/code',
+      { code } satisfies GoogleCodePayload
+    );
+    return response.data.data;
   },
 
-  async loginWithGoogleCredential(
+  async loginWithGoogleToken(
     payload: GoogleCredentialPayload
   ): Promise<GoogleLoginResponse> {
     const response = await axiosClient.post<ApiResponse<GoogleLoginResponse>>(
-      '/auth/google/credential',
+      '/auth/google/token',
       payload
     );
     return response.data.data;

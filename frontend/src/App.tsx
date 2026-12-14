@@ -55,47 +55,42 @@ const GOOGLE_CLIENT_ID = (
 ).trim();
 
 export function App() {
-  const appTree = (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <BrowserRouter>
-          <NativeAppBridge />
-          <Suspense fallback={<PageFallback />}>
-            <Routes>
-              <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-              <Route
-                path={ROUTES.AUTH_CALLBACK}
-                element={<AuthCallbackPage />}
-              />
-
-              <Route element={<ProtectedRoute />}>
-                <Route path={ROUTES.HOME} element={<ScanPage />} />
-                <Route path={ROUTES.SQUADS} element={<SquadPage />} />
+  return (
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <BrowserRouter>
+            <NativeAppBridge />
+            <Suspense fallback={<PageFallback />}>
+              <Routes>
+                <Route path={ROUTES.LOGIN} element={<LoginPage />} />
                 <Route
-                  path={ROUTES.SQUAD_DETAIL}
-                  element={<SquadDetailPage />}
+                  path={ROUTES.AUTH_CALLBACK}
+                  element={<AuthCallbackPage />}
                 />
-                <Route path={ROUTES.HISTORY} element={<HistoryPage />} />
-                <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
-              </Route>
 
-              <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
-            </Routes>
-          </Suspense>
-        </BrowserRouter>
-      </AuthProvider>
-    </QueryClientProvider>
+                <Route element={<ProtectedRoute />}>
+                  <Route path={ROUTES.HOME} element={<ScanPage />} />
+                  <Route path={ROUTES.SQUADS} element={<SquadPage />} />
+                  <Route
+                    path={ROUTES.SQUAD_DETAIL}
+                    element={<SquadDetailPage />}
+                  />
+                  <Route path={ROUTES.HISTORY} element={<HistoryPage />} />
+                  <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
+                </Route>
+
+                <Route
+                  path="*"
+                  element={<Navigate to={ROUTES.HOME} replace />}
+                />
+              </Routes>
+            </Suspense>
+          </BrowserRouter>
+        </AuthProvider>
+      </QueryClientProvider>
+    </GoogleOAuthProvider>
   );
-
-  if (GOOGLE_CLIENT_ID) {
-    return (
-      <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-        {appTree}
-      </GoogleOAuthProvider>
-    );
-  }
-
-  return appTree;
 }
 
 export default App;

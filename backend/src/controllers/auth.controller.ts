@@ -6,6 +6,7 @@ import {
   getCurrentUser,
   getGoogleAuthUrl,
   handleGoogleCallback,
+  handleGoogleCodeLogin,
   handleGoogleGisLogin,
   signUserJwt,
 } from '../services/auth.service';
@@ -16,6 +17,10 @@ const MOBILE_DEEP_LINK_CALLBACK = 'walkscan://auth/callback';
 const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
 
 const callbackQuerySchema = z.object({
+  code: z.string().min(1, 'Thiếu mã xác thực từ Google.'),
+});
+
+const googleCodeBodySchema = z.object({
   code: z.string().min(1, 'Thiếu mã xác thực từ Google.'),
 });
 
@@ -98,6 +103,26 @@ export async function googleCallback(
 
     setAuthCookie(res, token);
     res.redirect(buildAuthCallbackUrl(isMobile, { token }));
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
+export async function googleCodeLogin(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { code } = googleCodeBodySchema.parse(req.body ?? {});
+    const result = await handleGoogleCodeLogin(code);
+
+    setAuthCookie(res, result.token);
+    res.status(200).json({
+      success: true,
+      message: 'Đăng nhập Google thành công.',
+      data: result,
+    });
   } catch (error: unknown) {
     next(error);
   }
