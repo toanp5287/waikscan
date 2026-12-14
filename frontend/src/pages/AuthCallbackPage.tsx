@@ -37,21 +37,23 @@ export function AuthCallbackPage() {
   }, [searchParams, completeLogin, navigate]);
 
   return (
-    <div className="min-h-dvh w-full max-w-md mx-auto flex flex-col items-center justify-center px-6 pt-safe pb-safe bg-background text-center gap-4">
-      {errorMessage ? (
-        <div className="glass-card w-full rounded-[24px] p-6 flex flex-col items-center gap-4">
-          <p className="text-[15px] text-error font-medium">{errorMessage}</p>
-          <button
-            type="button"
-            onClick={() => navigate(ROUTES.LOGIN, { replace: true })}
-            className="h-11 px-6 rounded-full bg-primary-button text-on-primary-button text-[14px] font-semibold cursor-pointer"
-          >
-            Quay lại đăng nhập
-          </button>
-        </div>
-      ) : (
-        <Spinner size="lg" label="Đang hoàn tất đăng nhập Google..." />
-      )}
+    <div className="fixed inset-0 h-[100dvh] w-full overflow-hidden flex flex-col items-center justify-center bg-background">
+      <div className="w-full max-w-md mx-auto px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] flex flex-col items-center justify-center text-center gap-4">
+        {errorMessage ? (
+          <div className="glass-card w-full rounded-[24px] p-6 flex flex-col items-center gap-4">
+            <p className="text-[15px] text-error font-medium">{errorMessage}</p>
+            <button
+              type="button"
+              onClick={() => navigate(ROUTES.LOGIN, { replace: true })}
+              className="active:scale-90 transition-transform duration-150 ease-out h-11 px-6 rounded-full bg-primary-button text-on-primary-button text-[14px] font-semibold cursor-pointer"
+            >
+              Quay lại đăng nhập
+            </button>
+          </div>
+        ) : (
+          <Spinner size="lg" label="Đang hoàn tất đăng nhập Google..." />
+        )}
+      </div>
     </div>
   );
 }

@@ -49,7 +49,7 @@ export function HistoryPage() {
 
   return (
     <>
-      <header className="sticky top-0 z-20 w-full pt-[env(safe-area-inset-top)] bg-[#09090b]/80 backdrop-blur-xl border-b border-white/5">
+      <header className="shrink-0 sticky top-0 z-20 w-full pt-[env(safe-area-inset-top)] bg-[#0b0f19]/80 backdrop-blur-xl border-b border-white/5">
         <div className="px-6 pt-4 pb-3 flex items-center justify-between gap-2">
           <h1 className="text-[24px] font-semibold tracking-tight text-on-background">Lịch sử quét</h1>
         </div>

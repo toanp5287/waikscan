@@ -10,7 +10,7 @@ export function ProtectedRoute() {
 
   if (isLoading) {
     return (
-      <div className="min-h-dvh w-full max-w-md mx-auto flex items-center justify-center bg-background pt-safe pb-safe">
+      <div className="fixed inset-0 flex flex-col h-[100dvh] w-full items-center justify-center bg-background overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         <Spinner size="lg" label="Đang tải phiên đăng nhập..." />
       </div>
     );
@@ -21,13 +21,15 @@ export function ProtectedRoute() {
   }
 
   return (
-    <div className="relative min-h-dvh w-full max-w-md mx-auto flex flex-col bg-background overflow-x-hidden pb-28">
+    <div className="fixed inset-0 flex flex-col h-[100dvh] w-full overflow-hidden bg-background">
       <div
         className="pointer-events-none fixed inset-0 ambient-emerald-glow-top"
         aria-hidden="true"
       />
-      <InstallPwaBanner />
-      <Outlet />
+      <div className="relative z-10 flex-1 w-full max-w-md mx-auto flex flex-col overflow-y-auto overscroll-contain">
+        <InstallPwaBanner />
+        <Outlet />
+      </div>
       <BottomNav />
     </div>
   );

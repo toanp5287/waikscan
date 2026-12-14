@@ -65,7 +65,7 @@ export function LoginPage() {
   const isNative = Capacitor.isNativePlatform();
 
   return (
-    <div className="relative min-h-dvh w-full max-w-md mx-auto flex flex-col overflow-hidden bg-[#090E0D]">
+    <div className="fixed inset-0 flex flex-col h-[100dvh] w-full overflow-hidden bg-[#090E0D]">
       <img
         src={bgSrc}
         alt=""
@@ -82,7 +82,7 @@ export function LoginPage() {
         aria-hidden="true"
       />
 
-      <main className="relative z-10 flex-1 flex flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top)+24px)] pb-[calc(env(safe-area-inset-bottom)+24px)] gap-6">
+      <main className="relative z-10 flex-1 w-full max-w-md mx-auto overflow-y-auto overscroll-contain flex flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top)+24px)] pb-[calc(env(safe-area-inset-bottom)+24px)] gap-6">
         <div className="flex flex-col gap-6 my-auto">
           <section className="flex flex-col items-center text-center gap-3">
             <div className="w-20 h-20 rounded-[24px] bg-[#5DB07E] border border-white/25 shadow-[0_18px_42px_-8px_rgba(93,176,126,0.5)] flex items-center justify-center">

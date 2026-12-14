@@ -17,7 +17,7 @@ const NAV_ITEMS = [
 
 export function BottomNav() {
   return (
-    <footer className="fixed bottom-0 left-0 right-0 z-30 bg-slate-950/80 backdrop-blur-xl border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
+    <footer className="shrink-0 relative z-30 w-full bg-slate-950/85 backdrop-blur-xl border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
       <nav
         aria-label="Điều hướng chính"
         className="w-full max-w-md mx-auto px-3 py-1.5 grid grid-cols-4 items-center gap-1"
