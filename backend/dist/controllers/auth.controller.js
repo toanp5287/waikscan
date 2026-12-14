@@ -1,15 +1,28 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.googleCodeLogin = googleCodeLogin;
+exports.sendOtpHandler = sendOtpHandler;
+exports.verifyOtpHandler = verifyOtpHandler;
 exports.logoutHandler = logoutHandler;
 exports.getMe = getMe;
 const zod_1 = require("zod");
 const auth_middleware_1 = require("../middlewares/auth.middleware");
 const auth_service_1 = require("../services/auth.service");
+const otp_service_1 = require("../services/otp.service");
 const appError_1 = require("../utils/appError");
 const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
 const googleCodeBodySchema = zod_1.z.object({
     code: zod_1.z.string().min(1, 'Thiếu mã xác thực từ Google.'),
+});
+const sendOtpBodySchema = zod_1.z.object({
+    email: zod_1.z.string().trim().email('Vui lòng nhập địa chỉ email hợp lệ.'),
+});
+const verifyOtpBodySchema = zod_1.z.object({
+    email: zod_1.z.string().trim().email('Vui lòng nhập địa chỉ email hợp lệ.'),
+    otp: zod_1.z
+        .string()
+        .trim()
+        .regex(/^\d{6}$/, 'Mã xác thực phải gồm đúng 6 chữ số.'),
 });
 function setAuthCookie(res, token) {
     res.cookie(auth_middleware_1.AUTH_COOKIE_NAME, token, {
@@ -28,6 +41,35 @@ async function googleCodeLogin(req, res, next) {
         res.status(200).json({
             success: true,
             message: 'Đăng nhập Google thành công.',
+            data: result,
+        });
+    }
+    catch (error) {
+        next(error);
+    }
+}
+async function sendOtpHandler(req, res, next) {
+    try {
+        const { email } = sendOtpBodySchema.parse(req.body ?? {});
+        const result = await (0, otp_service_1.requestEmailOtp)(email);
+        res.status(200).json({
+            success: true,
+            message: 'Đã gửi mã xác thực 6 số tới email của bạn.',
+            data: result,
+        });
+    }
+    catch (error) {
+        next(error);
+    }
+}
+async function verifyOtpHandler(req, res, next) {
+    try {
+        const { email, otp } = verifyOtpBodySchema.parse(req.body ?? {});
+        const result = await (0, otp_service_1.verifyEmailOtp)(email, otp);
+        setAuthCookie(res, result.token);
+        res.status(200).json({
+            success: true,
+            message: 'Đăng nhập bằng mã xác thực thành công.',
             data: result,
         });
     }

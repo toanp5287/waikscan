@@ -6,12 +6,25 @@ import {
   handleGoogleCodeLogin,
   signUserJwt,
 } from '../services/auth.service';
+import { requestEmailOtp, verifyEmailOtp } from '../services/otp.service';
 import { AppError } from '../utils/appError';
 
 const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
 
 const googleCodeBodySchema = z.object({
   code: z.string().min(1, 'Thiếu mã xác thực từ Google.'),
+});
+
+const sendOtpBodySchema = z.object({
+  email: z.string().trim().email('Vui lòng nhập địa chỉ email hợp lệ.'),
+});
+
+const verifyOtpBodySchema = z.object({
+  email: z.string().trim().email('Vui lòng nhập địa chỉ email hợp lệ.'),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Mã xác thực phải gồm đúng 6 chữ số.'),
 });
 
 function setAuthCookie(res: Response, token: string): void {
@@ -37,6 +50,45 @@ export async function googleCodeLogin(
     res.status(200).json({
       success: true,
       message: 'Đăng nhập Google thành công.',
+      data: result,
+    });
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
+export async function sendOtpHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { email } = sendOtpBodySchema.parse(req.body ?? {});
+    const result = await requestEmailOtp(email);
+
+    res.status(200).json({
+      success: true,
+      message: 'Đã gửi mã xác thực 6 số tới email của bạn.',
+      data: result,
+    });
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
+export async function verifyOtpHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { email, otp } = verifyOtpBodySchema.parse(req.body ?? {});
+    const result = await verifyEmailOtp(email, otp);
+
+    setAuthCookie(res, result.token);
+    res.status(200).json({
+      success: true,
+      message: 'Đăng nhập bằng mã xác thực thành công.',
       data: result,
     });
   } catch (error: unknown) {

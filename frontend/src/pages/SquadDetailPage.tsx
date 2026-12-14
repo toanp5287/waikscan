@@ -17,6 +17,7 @@ import {
 
 interface LightboxState {
   imageUrl: string;
+  driveFileId: string;
   driveFileUrl: string;
   caption: string;
 }
@@ -64,8 +65,9 @@ export function SquadDetailPage() {
       imageUrl: getOptimizedDriveImageUrl(
         scan.driveFileId,
         'w1600',
-        scan.thumbnailUrl
+        scan.thumbnailUrl || scan.driveFileUrl
       ),
+      driveFileId: scan.driveFileId,
       driveFileUrl: scan.driveFileUrl,
       caption: `${memberName} • ${formatCalories(scan.calories)}`,
     });
@@ -153,6 +155,7 @@ export function SquadDetailPage() {
 
       <ImageLightboxModal
         imageUrl={lightbox?.imageUrl ?? null}
+        driveFileId={lightbox?.driveFileId}
         driveFileUrl={lightbox?.driveFileUrl}
         caption={lightbox?.caption}
         onClose={() => setLightbox(null)}

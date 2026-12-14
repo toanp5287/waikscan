@@ -2,12 +2,14 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ensureUserDriveFolder = ensureUserDriveFolder;
 exports.uploadScanImageToDrive = uploadScanImageToDrive;
+exports.getDriveImageStream = getDriveImageStream;
 exports.deleteScanImageFromDrive = deleteScanImageFromDrive;
 const stream_1 = require("stream");
 const google_1 = require("../config/google");
 const env_1 = require("../config/env");
 const prisma_1 = require("../config/prisma");
 const appError_1 = require("../utils/appError");
+const DRIVE_FILE_ID_REGEX = /^[a-zA-Z0-9_-]{10,128}$/;
 const MIME_TO_EXT = {
     'image/jpeg': 'jpg',
     'image/png': 'png',
@@ -171,6 +173,42 @@ async function uploadScanImageToDrive(userId, buffer, mimeType) {
             throw error;
         }
         throw new appError_1.AppError('Không thể tải ảnh lên Google Drive lúc này. Vui lòng thử lại.', 502);
+    }
+}
+async function getDriveImageStream(fileId) {
+    const normalizedId = fileId.trim();
+    if (!DRIVE_FILE_ID_REGEX.test(normalizedId)) {
+        throw new appError_1.AppError('Mã ảnh Google Drive không hợp lệ.', 400);
+    }
+    try {
+        const response = await google_1.driveClient.files.get({
+            fileId: normalizedId,
+            alt: 'media',
+            supportsAllDrives: true,
+        }, {
+            responseType: 'stream',
+        });
+        const rawContentType = typeof response.headers?.['content-type'] === 'string'
+            ? response.headers['content-type']
+            : '';
+        const contentType = rawContentType && rawContentType.startsWith('image/')
+            ? rawContentType
+            : 'image/jpeg';
+        return {
+            stream: response.data,
+            contentType,
+        };
+    }
+    catch (error) {
+        const statusCode = extractDriveStatusCode(error);
+        if (statusCode === 404) {
+            throw new appError_1.AppError('Không tìm thấy ảnh trên Google Drive.', 404);
+        }
+        console.error('[Google Drive Proxy Error]', {
+            fileId: normalizedId,
+            detail: extractDriveErrorDetail(error),
+        });
+        throw new appError_1.AppError('Không thể tải ảnh từ Google Drive lúc này. Vui lòng thử lại.', 502);
     }
 }
 async function deleteScanImageFromDrive(driveFileId) {

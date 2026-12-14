@@ -1,8 +1,10 @@
 import { ArrowSquareOut, X } from '@phosphor-icons/react';
 import { Drawer } from 'vaul';
+import { DriveImage } from './DriveImage';
 
 interface ImageLightboxModalProps {
   imageUrl: string | null;
+  driveFileId?: string | null;
   driveFileUrl?: string;
   caption?: string;
   onClose: () => void;
@@ -10,6 +12,7 @@ interface ImageLightboxModalProps {
 
 export function ImageLightboxModal({
   imageUrl,
+  driveFileId,
   driveFileUrl,
   caption,
   onClose,
@@ -61,12 +64,14 @@ export function ImageLightboxModal({
 
             {imageUrl && (
               <div className="flex items-center justify-center">
-                <img
+                <DriveImage
                   src={imageUrl}
+                  fileId={driveFileId}
                   alt={caption || 'Ảnh quét máy chạy bộ'}
-                  decoding="async"
-                  referrerPolicy="no-referrer"
+                  fallbackSize="w1600"
+                  loading="eager"
                   className="max-h-[75dvh] max-w-full rounded-2xl object-contain border border-white/15"
+                  placeholderClassName="w-full aspect-[4/3] max-h-[60dvh] rounded-2xl border border-white/15"
                 />
               </div>
             )}

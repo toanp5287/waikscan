@@ -21,8 +21,8 @@ import {
   formatDuration,
   formatVietnamTime,
   getInitialLetter,
-  getOptimizedDriveImageUrl,
 } from '../../utils/formatters';
+import { DriveImage } from '../common/DriveImage';
 import { ScanCommentSection } from './ScanCommentSection';
 import { ScanReactionBar } from './ScanReactionBar';
 
@@ -177,17 +177,12 @@ export function SquadMemberFeedCard({
                 onClick={() => onPreviewImage(scan, member.name)}
                 className="relative w-full shrink-0 snap-center aspect-[16/10] bg-surface overflow-hidden group cursor-pointer"
               >
-                {scan.driveFileId || scan.thumbnailUrl ? (
-                  <img
-                    src={getOptimizedDriveImageUrl(
-                      scan.driveFileId,
-                      'w600',
-                      scan.thumbnailUrl
-                    )}
+                {scan.driveFileId || scan.thumbnailUrl || scan.driveFileUrl ? (
+                  <DriveImage
+                    src={scan.thumbnailUrl || scan.driveFileUrl}
+                    fileId={scan.driveFileId}
                     alt={`Ảnh quét ${index + 1} của ${member.name}`}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
+                    fallbackSize="w1000"
                     className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                   />
                 ) : (

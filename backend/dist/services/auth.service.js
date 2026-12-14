@@ -5,6 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.signUserJwt = signUserJwt;
 exports.handleGoogleCodeLogin = handleGoogleCodeLogin;
+exports.loginOrCreateUserByEmail = loginOrCreateUserByEmail;
 exports.getCurrentUser = getCurrentUser;
 const googleapis_1 = require("googleapis");
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
@@ -74,22 +75,32 @@ async function handleGoogleCodeLogin(code) {
         if (tokens.refresh_token) {
             tokenUpdateFields.googleRefreshToken = tokens.refresh_token;
         }
-        const user = await prisma_1.prisma.user.upsert({
-            where: { googleId },
-            update: {
-                email,
-                name: name || email.split('@')[0],
-                avatarUrl,
-                ...tokenUpdateFields,
-            },
-            create: {
-                googleId,
-                email,
-                name: name || email.split('@')[0],
-                avatarUrl,
-                ...tokenUpdateFields,
+        const normalizedEmail = email.trim().toLowerCase();
+        const existingUser = await prisma_1.prisma.user.findFirst({
+            where: {
+                OR: [{ googleId }, { email: normalizedEmail }],
             },
         });
+        const user = existingUser
+            ? await prisma_1.prisma.user.update({
+                where: { id: existingUser.id },
+                data: {
+                    googleId,
+                    email: normalizedEmail,
+                    name: name || existingUser.name || normalizedEmail.split('@')[0],
+                    avatarUrl: avatarUrl ?? existingUser.avatarUrl,
+                    ...tokenUpdateFields,
+                },
+            })
+            : await prisma_1.prisma.user.create({
+                data: {
+                    googleId,
+                    email: normalizedEmail,
+                    name: name || normalizedEmail.split('@')[0],
+                    avatarUrl,
+                    ...tokenUpdateFields,
+                },
+            });
         const token = signUserJwt(user.id);
         return {
             token,
@@ -103,6 +114,27 @@ async function handleGoogleCodeLogin(code) {
         console.error('[Google Popup Code Login Error]', error);
         throw new appError_1.AppError('Đăng nhập Google thất bại. Vui lòng thử lại.', 401);
     }
+}
+async function loginOrCreateUserByEmail(rawEmail) {
+    const email = rawEmail.trim().toLowerCase();
+    const existingUser = await prisma_1.prisma.user.findUnique({
+        where: { email },
+    });
+    const user = existingUser
+        ? existingUser
+        : await prisma_1.prisma.user.create({
+            data: {
+                googleId: `otp:${email}`,
+                email,
+                name: email.split('@')[0],
+                avatarUrl: null,
+            },
+        });
+    const token = signUserJwt(user.id);
+    return {
+        token,
+        user: buildAuthUserProfile(user),
+    };
 }
 async function getCurrentUser(userId) {
     const user = await prisma_1.prisma.user.findUnique({

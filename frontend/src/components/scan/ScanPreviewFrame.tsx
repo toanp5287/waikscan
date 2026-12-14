@@ -1,13 +1,16 @@
 import { CloudArrowUp, CloudCheck, WarningCircle } from '@phosphor-icons/react';
 import type { OriginalDriveUploadStatus } from '../../hooks/useScanUpload';
+import { DriveImage } from '../common/DriveImage';
 
 interface ScanPreviewFrameProps {
   imageSrc: string;
+  driveFileId?: string | null;
   driveUploadStatus?: OriginalDriveUploadStatus;
 }
 
 export function ScanPreviewFrame({
   imageSrc,
+  driveFileId,
   driveUploadStatus = 'saved',
 }: ScanPreviewFrameProps) {
   const isUploading = driveUploadStatus === 'uploading';
@@ -15,9 +18,11 @@ export function ScanPreviewFrame({
 
   return (
     <div className="relative w-full aspect-[16/10] rounded-[24px] overflow-hidden border border-white/15 bg-surface">
-      <img
+      <DriveImage
         src={imageSrc}
+        fileId={driveFileId}
         alt="Ảnh màn hình máy chạy bộ đã quét"
+        loading="eager"
         className="w-full h-full object-cover"
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/20" />

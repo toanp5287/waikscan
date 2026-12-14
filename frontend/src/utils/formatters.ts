@@ -4,6 +4,7 @@ import type {
   ScanConfidence,
   ScanRecord,
 } from '../types';
+import { getDisplayImageUrl } from './driveImage';
 
 const VN_TIMEZONE = 'Asia/Ho_Chi_Minh';
 
@@ -193,13 +194,10 @@ export function countTotalComments(comments: ScanCommentItem[]): number {
 
 export function getOptimizedDriveImageUrl(
   driveFileId: string | null | undefined,
-  size: 'w400' | 'w600' | 'w800' | 'w1600' = 'w600',
+  _size: 'w400' | 'w600' | 'w800' | 'w1600' = 'w600',
   fallbackUrl?: string
 ): string {
-  if (!driveFileId) {
-    return fallbackUrl || '';
-  }
-  return `https://drive.google.com/thumbnail?id=${encodeURIComponent(driveFileId)}&sz=${size}`;
+  return getDisplayImageUrl(fallbackUrl, driveFileId);
 }
 
 export function extractErrorMessage(

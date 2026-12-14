@@ -21,6 +21,7 @@ export interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   loginWithGoogleCode: (code: string) => Promise<void>;
+  loginWithEmailOtp: (email: string, otp: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -64,6 +65,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     [queryClient]
   );
 
+  const loginWithEmailOtp = useCallback(
+    async (email: string, otp: string) => {
+      const result = await authApi.verifyEmailOtp(email, otp);
+      setStoredToken(result.token);
+      setToken(result.token);
+      queryClient.setQueryData(QUERY_KEYS.ME, result.user);
+    },
+    [queryClient]
+  );
+
   const logout = useCallback(() => {
     clearStoredToken();
     setToken(null);
@@ -88,6 +99,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       isAuthenticated,
       isLoading,
       loginWithGoogleCode,
+      loginWithEmailOtp,
       logout,
       refreshUser,
     }),
@@ -97,6 +109,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       isAuthenticated,
       isLoading,
       loginWithGoogleCode,
+      loginWithEmailOtp,
       logout,
       refreshUser,
     ]

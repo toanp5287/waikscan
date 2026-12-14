@@ -8,10 +8,12 @@ import {
 } from '@phosphor-icons/react';
 import { Navigate } from 'react-router-dom';
 import { GooglePopupLoginButton } from '../components/auth/GooglePopupLoginButton';
+import { Ios16OtpLoginForm } from '../components/auth/Ios16OtpLoginForm';
 import { GoogleGIcon } from '../components/common/BrandIcons';
 import { WalkMascot } from '../components/WalkMascot';
 import { GOOGLE_CLIENT_ID, ROUTES } from '../constants/config';
 import { useAuth } from '../hooks/useAuth';
+import { isIos16 } from '../utils/pwa';
 
 const LOCAL_BG_URL = '/images/treadmill-bg.jpg';
 const FALLBACK_BG_URL =
@@ -55,6 +57,7 @@ const LOGIN_FEATURES: ReadonlyArray<LoginFeatureItem> = [
 export function LoginPage() {
   const { isAuthenticated } = useAuth();
   const [bgSrc, setBgSrc] = useState<string>(LOCAL_BG_URL);
+  const useIos16OtpFlow = isIos16();
 
   if (isAuthenticated) {
     return <Navigate to={ROUTES.HOME} replace />;
@@ -135,7 +138,9 @@ export function LoginPage() {
         </div>
 
         <div className="flex flex-col items-center gap-3 shrink-0">
-          {GOOGLE_CLIENT_ID ? (
+          {useIos16OtpFlow ? (
+            <Ios16OtpLoginForm />
+          ) : GOOGLE_CLIENT_ID ? (
             <GooglePopupLoginButton />
           ) : (
             <div className="w-full flex flex-col items-center gap-3">

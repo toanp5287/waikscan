@@ -10,6 +10,13 @@ export interface DriveUploadResult {
   thumbnailUrl: string;
 }
 
+export interface DriveImageStreamResult {
+  stream: Readable;
+  contentType: string;
+}
+
+const DRIVE_FILE_ID_REGEX = /^[a-zA-Z0-9_-]{10,128}$/;
+
 const MIME_TO_EXT: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -235,6 +242,57 @@ export async function uploadScanImageToDrive(
 
     throw new AppError(
       'Không thể tải ảnh lên Google Drive lúc này. Vui lòng thử lại.',
+      502
+    );
+  }
+}
+
+export async function getDriveImageStream(
+  fileId: string
+): Promise<DriveImageStreamResult> {
+  const normalizedId = fileId.trim();
+  if (!DRIVE_FILE_ID_REGEX.test(normalizedId)) {
+    throw new AppError('Mã ảnh Google Drive không hợp lệ.', 400);
+  }
+
+  try {
+    const response = await driveClient.files.get(
+      {
+        fileId: normalizedId,
+        alt: 'media',
+        supportsAllDrives: true,
+      },
+      {
+        responseType: 'stream',
+      }
+    );
+
+    const rawContentType =
+      typeof response.headers?.['content-type'] === 'string'
+        ? response.headers['content-type']
+        : '';
+    const contentType =
+      rawContentType && rawContentType.startsWith('image/')
+        ? rawContentType
+        : 'image/jpeg';
+
+    return {
+      stream: response.data as Readable,
+      contentType,
+    };
+  } catch (error: unknown) {
+    const statusCode = extractDriveStatusCode(error);
+    if (statusCode === 404) {
+      throw new AppError('Không tìm thấy ảnh trên Google Drive.', 404);
+    }
+
+    console.error('[Google Drive Proxy Error]', {
+      fileId: normalizedId,
+      detail: extractDriveErrorDetail(error),
+    });
+
+    throw new AppError(
+      'Không thể tải ảnh từ Google Drive lúc này. Vui lòng thử lại.',
       502
     );
   }

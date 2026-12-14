@@ -5,8 +5,8 @@ import {
   formatDistance,
   formatDuration,
   formatVietnamTime,
-  getOptimizedDriveImageUrl,
 } from '../../utils/formatters';
+import { DriveImage } from '../common/DriveImage';
 
 interface HistoryItemProps {
   scan: ScanRecord;
@@ -29,17 +29,12 @@ export function HistoryItem({
         className="tap-scale relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-white/10 bg-surface group cursor-pointer"
         title="Phóng to ảnh quét"
       >
-        {scan.driveFileId || scan.thumbnailUrl ? (
-          <img
-            src={getOptimizedDriveImageUrl(
-              scan.driveFileId,
-              'w600',
-              scan.thumbnailUrl
-            )}
+        {scan.driveFileId || scan.thumbnailUrl || scan.driveFileUrl ? (
+          <DriveImage
+            src={scan.thumbnailUrl || scan.driveFileUrl}
+            fileId={scan.driveFileId}
             alt={`Ảnh quét ${formatCalories(scan.calories)}`}
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
+            fallbackSize="w600"
             className="w-full h-full object-cover"
           />
         ) : (

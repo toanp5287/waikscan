@@ -101,7 +101,8 @@ export function ScanResultCard({
   return (
     <div className="flex flex-col gap-4">
       <ScanPreviewFrame
-        imageSrc={previewUrl || scan.thumbnailUrl}
+        imageSrc={previewUrl || scan.thumbnailUrl || scan.driveFileUrl}
+        driveFileId={previewUrl ? null : scan.driveFileId}
         driveUploadStatus={driveUploadStatus}
       />
 

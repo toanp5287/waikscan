@@ -44,6 +44,19 @@ export function isIosDevice(): boolean {
   );
 }
 
+export function isIos16(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
+  const ua = window.navigator.userAgent;
+  if (!/iPad|iPhone|iPod/.test(ua)) {
+    return false;
+  }
+
+  return /\bOS 16_/.test(ua);
+}
+
 export function isPwaBannerDismissed(): boolean {
   try {
     return window.localStorage.getItem(PWA_DISMISSED_STORAGE_KEY) === '1';

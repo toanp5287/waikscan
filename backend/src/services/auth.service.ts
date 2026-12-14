@@ -121,22 +121,33 @@ export async function handleGoogleCodeLogin(
       tokenUpdateFields.googleRefreshToken = tokens.refresh_token;
     }
 
-    const user = await prisma.user.upsert({
-      where: { googleId },
-      update: {
-        email,
-        name: name || email.split('@')[0],
-        avatarUrl,
-        ...tokenUpdateFields,
-      },
-      create: {
-        googleId,
-        email,
-        name: name || email.split('@')[0],
-        avatarUrl,
-        ...tokenUpdateFields,
+    const normalizedEmail = email.trim().toLowerCase();
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        OR: [{ googleId }, { email: normalizedEmail }],
       },
     });
+
+    const user = existingUser
+      ? await prisma.user.update({
+          where: { id: existingUser.id },
+          data: {
+            googleId,
+            email: normalizedEmail,
+            name: name || existingUser.name || normalizedEmail.split('@')[0],
+            avatarUrl: avatarUrl ?? existingUser.avatarUrl,
+            ...tokenUpdateFields,
+          },
+        })
+      : await prisma.user.create({
+          data: {
+            googleId,
+            email: normalizedEmail,
+            name: name || normalizedEmail.split('@')[0],
+            avatarUrl,
+            ...tokenUpdateFields,
+          },
+        });
 
     const token = signUserJwt(user.id);
 
@@ -151,6 +162,33 @@ export async function handleGoogleCodeLogin(
     console.error('[Google Popup Code Login Error]', error);
     throw new AppError('Đăng nhập Google thất bại. Vui lòng thử lại.', 401);
   }
+}
+
+export async function loginOrCreateUserByEmail(
+  rawEmail: string
+): Promise<GoogleLoginResult> {
+  const email = rawEmail.trim().toLowerCase();
+  const existingUser = await prisma.user.findUnique({
+    where: { email },
+  });
+
+  const user = existingUser
+    ? existingUser
+    : await prisma.user.create({
+        data: {
+          googleId: `otp:${email}`,
+          email,
+          name: email.split('@')[0],
+          avatarUrl: null,
+        },
+      });
+
+  const token = signUserJwt(user.id);
+
+  return {
+    token,
+    user: buildAuthUserProfile(user),
+  };
 }
 
 export async function getCurrentUser(userId: string): Promise<AuthUserProfile> {

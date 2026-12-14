@@ -116,9 +116,10 @@ export function HistoryPage() {
       <ImageLightboxModal
         imageUrl={
           previewScan
-            ? getOptimizedDriveImageUrl(previewScan.driveFileId, 'w1600', previewScan.thumbnailUrl)
+            ? getOptimizedDriveImageUrl(previewScan.driveFileId, 'w1600', previewScan.thumbnailUrl || previewScan.driveFileUrl)
             : null
         }
+        driveFileId={previewScan?.driveFileId}
         driveFileUrl={previewScan?.driveFileUrl}
         caption={
           previewScan
