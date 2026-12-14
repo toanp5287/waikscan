@@ -3,11 +3,7 @@ import { axiosClient } from './axiosClient';
 
 export interface GoogleCodePayload {
   code: string;
-}
-
-export interface SendOtpResponse {
-  email: string;
-  expiresInSeconds: number;
+  bridgeSessionId?: string;
 }
 
 export interface GoogleLoginResponse {
@@ -15,34 +11,41 @@ export interface GoogleLoginResponse {
   user: UserProfile;
 }
 
+export type BridgeStatusResponse =
+  | {
+      status: 'completed';
+      token: string;
+      user: UserProfile;
+    }
+  | {
+      status: 'pending';
+    };
+
 export interface MeResponse extends UserProfile {
   token?: string;
 }
 
 export const authApi = {
-  async loginWithGoogleCode(code: string): Promise<GoogleLoginResponse> {
+  async loginWithGoogleCode(
+    code: string,
+    bridgeSessionId?: string
+  ): Promise<GoogleLoginResponse> {
+    const payload: GoogleCodePayload = bridgeSessionId
+      ? { code, bridgeSessionId }
+      : { code };
     const response = await axiosClient.post<ApiResponse<GoogleLoginResponse>>(
       '/auth/google/code',
-      { code } satisfies GoogleCodePayload
+      payload
     );
     return response.data.data;
   },
 
-  async sendEmailOtp(email: string): Promise<SendOtpResponse> {
-    const response = await axiosClient.post<ApiResponse<SendOtpResponse>>(
-      '/auth/otp/send',
-      { email }
-    );
-    return response.data.data;
-  },
-
-  async verifyEmailOtp(
-    email: string,
-    otp: string
-  ): Promise<GoogleLoginResponse> {
-    const response = await axiosClient.post<ApiResponse<GoogleLoginResponse>>(
-      '/auth/otp/verify',
-      { email, otp }
+  async getBridgeStatus(sessionId: string): Promise<BridgeStatusResponse> {
+    const response = await axiosClient.get<ApiResponse<BridgeStatusResponse>>(
+      '/auth/bridge/status',
+      {
+        params: { sessionId },
+      }
     );
     return response.data.data;
   },

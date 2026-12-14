@@ -1,11 +1,17 @@
 import { useCallback, useState } from 'react';
 import { useGoogleLogin } from '@react-oauth/google';
 import { useNavigate } from 'react-router-dom';
+import { authApi } from '../api/auth.api';
 import { ROUTES } from '../constants/config';
 import { useAuth } from './useAuth';
 
 const GOOGLE_OAUTH_SCOPE =
   'openid email profile https://www.googleapis.com/auth/drive.file';
+
+export interface UseGooglePopupLoginOptions {
+  bridgeSessionId?: string;
+  onBridgeSuccess?: () => void;
+}
 
 export interface UseGooglePopupLoginResult {
   startGoogleLogin: () => void;
@@ -14,11 +20,16 @@ export interface UseGooglePopupLoginResult {
   clearError: () => void;
 }
 
-export function useGooglePopupLogin(): UseGooglePopupLoginResult {
+export function useGooglePopupLogin(
+  options?: UseGooglePopupLoginOptions
+): UseGooglePopupLoginResult {
   const navigate = useNavigate();
   const { loginWithGoogleCode } = useAuth();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const bridgeSessionId = options?.bridgeSessionId;
+  const onBridgeSuccess = options?.onBridgeSuccess;
 
   const triggerGoogleLogin = useGoogleLogin({
     flow: 'auth-code',
@@ -33,10 +44,17 @@ export function useGooglePopupLogin(): UseGooglePopupLoginResult {
       setErrorMessage(null);
       setIsSigningIn(true);
 
-      void loginWithGoogleCode(codeResponse.code)
-        .then(() => {
-          navigate(ROUTES.HOME, { replace: true });
-        })
+      const authPromise = bridgeSessionId
+        ? authApi
+            .loginWithGoogleCode(codeResponse.code, bridgeSessionId)
+            .then(() => {
+              onBridgeSuccess?.();
+            })
+        : loginWithGoogleCode(codeResponse.code).then(() => {
+            navigate(ROUTES.HOME, { replace: true });
+          });
+
+      void authPromise
         .catch((error: unknown) => {
           const message =
             error instanceof Error

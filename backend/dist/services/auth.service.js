@@ -5,7 +5,6 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.signUserJwt = signUserJwt;
 exports.handleGoogleCodeLogin = handleGoogleCodeLogin;
-exports.loginOrCreateUserByEmail = loginOrCreateUserByEmail;
 exports.getCurrentUser = getCurrentUser;
 const googleapis_1 = require("googleapis");
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
@@ -114,27 +113,6 @@ async function handleGoogleCodeLogin(code) {
         console.error('[Google Popup Code Login Error]', error);
         throw new appError_1.AppError('Đăng nhập Google thất bại. Vui lòng thử lại.', 401);
     }
-}
-async function loginOrCreateUserByEmail(rawEmail) {
-    const email = rawEmail.trim().toLowerCase();
-    const existingUser = await prisma_1.prisma.user.findUnique({
-        where: { email },
-    });
-    const user = existingUser
-        ? existingUser
-        : await prisma_1.prisma.user.create({
-            data: {
-                googleId: `otp:${email}`,
-                email,
-                name: email.split('@')[0],
-                avatarUrl: null,
-            },
-        });
-    const token = signUserJwt(user.id);
-    return {
-        token,
-        user: buildAuthUserProfile(user),
-    };
 }
 async function getCurrentUser(userId) {
     const user = await prisma_1.prisma.user.findUnique({

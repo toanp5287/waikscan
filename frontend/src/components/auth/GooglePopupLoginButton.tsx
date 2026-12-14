@@ -4,8 +4,19 @@ import { Spinner } from '../common/Spinner';
 import { useGooglePopupLogin } from '../../hooks/useGooglePopupLogin';
 import { triggerHaptic } from '../../utils/haptic.util';
 
-export function GooglePopupLoginButton() {
-  const { startGoogleLogin, isSigningIn, errorMessage } = useGooglePopupLogin();
+interface GooglePopupLoginButtonProps {
+  bridgeSessionId?: string;
+  onBridgeSuccess?: () => void;
+}
+
+export function GooglePopupLoginButton({
+  bridgeSessionId,
+  onBridgeSuccess,
+}: GooglePopupLoginButtonProps) {
+  const { startGoogleLogin, isSigningIn, errorMessage } = useGooglePopupLogin({
+    bridgeSessionId,
+    onBridgeSuccess,
+  });
 
   return (
     <div className="w-full flex flex-col items-center gap-3">

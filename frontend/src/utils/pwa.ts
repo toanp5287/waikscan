@@ -44,7 +44,7 @@ export function isIosDevice(): boolean {
   );
 }
 
-export function isIos16(): boolean {
+export function isIos16Standalone(): boolean {
   if (typeof window === 'undefined') {
     return false;
   }
@@ -54,7 +54,11 @@ export function isIos16(): boolean {
     return false;
   }
 
-  return /\bOS 16_/.test(ua);
+  if (!/\bOS 16_/.test(ua)) {
+    return false;
+  }
+
+  return isStandaloneMode();
 }
 
 export function isPwaBannerDismissed(): boolean {

@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { authApi } from '../api/auth.api';
+import { authApi, type GoogleLoginResponse } from '../api/auth.api';
 import { QUERY_KEYS } from '../constants/config';
 import type { UserProfile } from '../types';
 import {
@@ -21,7 +21,7 @@ export interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   loginWithGoogleCode: (code: string) => Promise<void>;
-  loginWithEmailOtp: (email: string, otp: string) => Promise<void>;
+  completeBridgeLogin: (result: GoogleLoginResponse) => void;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -55,9 +55,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     staleTime: 5 * 60 * 1000,
   });
 
-  const loginWithGoogleCode = useCallback(
-    async (code: string) => {
-      const result = await authApi.loginWithGoogleCode(code);
+  const completeBridgeLogin = useCallback(
+    (result: GoogleLoginResponse) => {
       setStoredToken(result.token);
       setToken(result.token);
       queryClient.setQueryData(QUERY_KEYS.ME, result.user);
@@ -65,14 +64,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     [queryClient]
   );
 
-  const loginWithEmailOtp = useCallback(
-    async (email: string, otp: string) => {
-      const result = await authApi.verifyEmailOtp(email, otp);
-      setStoredToken(result.token);
-      setToken(result.token);
-      queryClient.setQueryData(QUERY_KEYS.ME, result.user);
+  const loginWithGoogleCode = useCallback(
+    async (code: string) => {
+      const result = await authApi.loginWithGoogleCode(code);
+      completeBridgeLogin(result);
     },
-    [queryClient]
+    [completeBridgeLogin]
   );
 
   const logout = useCallback(() => {
@@ -99,7 +96,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       isAuthenticated,
       isLoading,
       loginWithGoogleCode,
-      loginWithEmailOtp,
+      completeBridgeLogin,
       logout,
       refreshUser,
     }),
@@ -109,7 +106,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       isAuthenticated,
       isLoading,
       loginWithGoogleCode,
-      loginWithEmailOtp,
+      completeBridgeLogin,
       logout,
       refreshUser,
     ]

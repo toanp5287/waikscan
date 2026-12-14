@@ -164,33 +164,6 @@ export async function handleGoogleCodeLogin(
   }
 }
 
-export async function loginOrCreateUserByEmail(
-  rawEmail: string
-): Promise<GoogleLoginResult> {
-  const email = rawEmail.trim().toLowerCase();
-  const existingUser = await prisma.user.findUnique({
-    where: { email },
-  });
-
-  const user = existingUser
-    ? existingUser
-    : await prisma.user.create({
-        data: {
-          googleId: `otp:${email}`,
-          email,
-          name: email.split('@')[0],
-          avatarUrl: null,
-        },
-      });
-
-  const token = signUserJwt(user.id);
-
-  return {
-    token,
-    user: buildAuthUserProfile(user),
-  };
-}
-
 export async function getCurrentUser(userId: string): Promise<AuthUserProfile> {
   const user = await prisma.user.findUnique({
     where: { id: userId },

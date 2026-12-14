@@ -27,20 +27,4 @@ export const env = {
   VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY || '',
   VAPID_SUBJECT: process.env.VAPID_SUBJECT || 'mailto:admin@walkscan.app',
   CRON_SECRET: process.env.CRON_SECRET || '',
-  SMTP_HOST: process.env.SMTP_HOST || 'smtp.gmail.com',
-  SMTP_PORT: Number(process.env.SMTP_PORT) || 587,
-  SMTP_SECURE: process.env.SMTP_SECURE === 'true',
-  SMTP_USER: process.env.SMTP_USER || '',
-  SMTP_PASS: process.env.SMTP_PASS || '',
-  SMTP_FROM:
-    process.env.SMTP_FROM ||
-    process.env.SMTP_USER ||
-    'WalkScan <no-reply@walkscan.app>',
-  BREVO_API_KEY: process.env.BREVO_API_KEY || '',
-  BREVO_SENDER_EMAIL:
-    process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER || '',
-  BREVO_SENDER_NAME: process.env.BREVO_SENDER_NAME || 'WalkScan',
-  RESEND_API_KEY: process.env.RESEND_API_KEY || '',
-  RESEND_FROM:
-    process.env.RESEND_FROM || 'WalkScan <onboarding@resend.dev>',
 };

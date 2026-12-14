@@ -6,25 +6,21 @@ import {
   handleGoogleCodeLogin,
   signUserJwt,
 } from '../services/auth.service';
-import { requestEmailOtp, verifyEmailOtp } from '../services/otp.service';
+import {
+  consumeBridgeSession,
+  saveBridgeSession,
+} from '../services/bridge.service';
 import { AppError } from '../utils/appError';
 
 const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
 
 const googleCodeBodySchema = z.object({
   code: z.string().min(1, 'Thiếu mã xác thực từ Google.'),
+  bridgeSessionId: z.string().trim().min(8).max(128).optional(),
 });
 
-const sendOtpBodySchema = z.object({
-  email: z.string().trim().email('Vui lòng nhập địa chỉ email hợp lệ.'),
-});
-
-const verifyOtpBodySchema = z.object({
-  email: z.string().trim().email('Vui lòng nhập địa chỉ email hợp lệ.'),
-  otp: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, 'Mã xác thực phải gồm đúng 6 chữ số.'),
+const bridgeStatusQuerySchema = z.object({
+  sessionId: z.string().trim().min(1, 'Thiếu mã phiên bridge sessionId.'),
 });
 
 function setAuthCookie(res: Response, token: string): void {
@@ -43,8 +39,14 @@ export async function googleCodeLogin(
   next: NextFunction
 ): Promise<void> {
   try {
-    const { code } = googleCodeBodySchema.parse(req.body ?? {});
+    const { code, bridgeSessionId } = googleCodeBodySchema.parse(
+      req.body ?? {}
+    );
     const result = await handleGoogleCodeLogin(code);
+
+    if (bridgeSessionId) {
+      saveBridgeSession(bridgeSessionId, result);
+    }
 
     setAuthCookie(res, result.token);
     res.status(200).json({
@@ -57,38 +59,25 @@ export async function googleCodeLogin(
   }
 }
 
-export async function sendOtpHandler(
+export function bridgeStatusHandler(
   req: Request,
   res: Response,
   next: NextFunction
-): Promise<void> {
+): void {
   try {
-    const { email } = sendOtpBodySchema.parse(req.body ?? {});
-    const result = await requestEmailOtp(email);
+    const { sessionId } = bridgeStatusQuerySchema.parse(req.query);
+    const result = consumeBridgeSession(sessionId);
+
+    if (result.status === 'completed') {
+      setAuthCookie(res, result.token);
+    }
 
     res.status(200).json({
       success: true,
-      message: 'Đã gửi mã xác thực 6 số tới email của bạn.',
-      data: result,
-    });
-  } catch (error: unknown) {
-    next(error);
-  }
-}
-
-export async function verifyOtpHandler(
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> {
-  try {
-    const { email, otp } = verifyOtpBodySchema.parse(req.body ?? {});
-    const result = await verifyEmailOtp(email, otp);
-
-    setAuthCookie(res, result.token);
-    res.status(200).json({
-      success: true,
-      message: 'Đăng nhập bằng mã xác thực thành công.',
+      message:
+        result.status === 'completed'
+          ? 'Đã hoàn tất đồng bộ đăng nhập từ Safari.'
+          : 'Đang chờ xác thực đăng nhập.',
       data: result,
     });
   } catch (error: unknown) {

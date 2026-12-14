@@ -6,14 +6,15 @@ import {
   WarningCircle,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { GooglePopupLoginButton } from '../components/auth/GooglePopupLoginButton';
-import { Ios16OtpLoginForm } from '../components/auth/Ios16OtpLoginForm';
+import { Ios16SafariBridgeCard } from '../components/auth/Ios16SafariBridgeCard';
+import { SafariBridgeAuthCard } from '../components/auth/SafariBridgeAuthCard';
 import { GoogleGIcon } from '../components/common/BrandIcons';
 import { WalkMascot } from '../components/WalkMascot';
 import { GOOGLE_CLIENT_ID, ROUTES } from '../constants/config';
 import { useAuth } from '../hooks/useAuth';
-import { isIos16 } from '../utils/pwa';
+import { isIos16Standalone } from '../utils/pwa';
 
 const LOCAL_BG_URL = '/images/treadmill-bg.jpg';
 const FALLBACK_BG_URL =
@@ -56,10 +57,13 @@ const LOGIN_FEATURES: ReadonlyArray<LoginFeatureItem> = [
 
 export function LoginPage() {
   const { isAuthenticated } = useAuth();
+  const [searchParams] = useSearchParams();
   const [bgSrc, setBgSrc] = useState<string>(LOCAL_BG_URL);
-  const useIos16OtpFlow = isIos16();
 
-  if (isAuthenticated) {
+  const bridgeSessionId = searchParams.get('bridge_session')?.trim() || null;
+  const useIos16Bridge = !bridgeSessionId && isIos16Standalone();
+
+  if (isAuthenticated && !bridgeSessionId) {
     return <Navigate to={ROUTES.HOME} replace />;
   }
 
@@ -81,52 +85,34 @@ export function LoginPage() {
         aria-hidden="true"
       />
 
-      <main className="relative z-10 flex-1 w-full max-w-md mx-auto flex flex-col justify-between px-5 pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-[calc(env(safe-area-inset-bottom,0px)+16px)] gap-4">
-        <div
-          className={`flex flex-col ${
-            useIos16OtpFlow ? 'gap-2 my-auto' : 'gap-5 my-auto'
-          }`}
-        >
-          <section className="flex flex-col items-center text-center gap-2">
+      <main className="relative z-10 flex-1 w-full max-w-md mx-auto flex flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top,0px)+16px)] pb-[calc(env(safe-area-inset-bottom,0px)+20px)] gap-5">
+        <div className="flex flex-col gap-5 my-auto">
+          <section className="flex flex-col items-center text-center gap-2.5">
             <div className="animate-mascot-pop">
               <WalkMascot
                 mood="welcome"
-                size={useIos16OtpFlow ? 68 : 96}
-                speechBubble={
-                  useIos16OtpFlow
-                    ? 'Nhập Gmail bên dưới để nhận mã OTP nhé!'
-                    : 'Chào bạn! Cùng Walky giữ lửa chạy bộ mỗi ngày nhé!'
-                }
+                size={96}
+                speechBubble="Chào bạn! Cùng Walky giữ lửa chạy bộ mỗi ngày nhé!"
               />
             </div>
 
-            {!useIos16OtpFlow && (
-              <span className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-accent/15 border border-emerald-accent/35 text-[11px] font-semibold tracking-wide text-emerald-soft">
-                AI Treadmill &amp; Calorie Tracker
-              </span>
-            )}
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-accent/15 border border-emerald-accent/35 text-[11px] font-semibold tracking-wide text-emerald-soft">
+              AI Treadmill &amp; Calorie Tracker
+            </span>
 
             <div className="flex flex-col items-center gap-1">
-              <h1
-                className={`font-bold tracking-tight text-white ${
-                  useIos16OtpFlow
-                    ? 'text-[24px] leading-7'
-                    : 'text-[30px] leading-9'
-                }`}
-              >
+              <h1 className="text-[30px] leading-9 font-bold tracking-tight text-white">
                 WalkScan
               </h1>
-              {!useIos16OtpFlow && (
-                <p className="text-[13px] leading-relaxed text-white/75 max-w-[320px]">
-                  Chụp ảnh màn hình máy chạy bộ sau buổi tập — AI tự động trích
-                  xuất Calo, quãng đường, thời gian và lưu lịch sử lên Google
-                  Drive.
-                </p>
-              )}
+              <p className="text-[13px] leading-relaxed text-white/75 max-w-[320px]">
+                Chụp ảnh màn hình máy chạy bộ sau buổi tập — AI tự động trích
+                xuất Calo, quãng đường, thời gian và lưu lịch sử lên Google
+                Drive.
+              </p>
             </div>
           </section>
 
-          {!useIos16OtpFlow && (
+          {!bridgeSessionId && (
             <section aria-label="Tính năng chính">
               <ul className="glass-card w-full rounded-[24px] overflow-hidden divide-y divide-white/10 shadow-2xl shadow-black/40">
                 {LOGIN_FEATURES.map(
@@ -167,8 +153,10 @@ export function LoginPage() {
         </div>
 
         <div className="flex flex-col items-center gap-3 shrink-0">
-          {useIos16OtpFlow ? (
-            <Ios16OtpLoginForm />
+          {bridgeSessionId ? (
+            <SafariBridgeAuthCard bridgeSessionId={bridgeSessionId} />
+          ) : useIos16Bridge ? (
+            <Ios16SafariBridgeCard />
           ) : GOOGLE_CLIENT_ID ? (
             <GooglePopupLoginButton />
           ) : (
