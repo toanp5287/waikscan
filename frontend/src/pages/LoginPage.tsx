@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import {
   Camera,
+  CircleNotch,
   Export,
   HardDrives,
   Sparkle,
@@ -14,6 +15,7 @@ import {
 } from '../components/common/BrandIcons';
 import { ROUTES } from '../constants/config';
 import { useAuth } from '../hooks/useAuth';
+import { triggerHaptic } from '../utils/haptic.util';
 
 const LOCAL_BG_URL = '/images/treadmill-bg.jpg';
 const FALLBACK_BG_URL =
@@ -33,16 +35,16 @@ const LOGIN_FEATURES: ReadonlyArray<LoginFeatureItem> = [
     title: '1. Chụp ảnh màn hình máy chạy bộ',
     description:
       'Hỗ trợ chụp trực tiếp hoặc chọn ảnh từ thư viện sau mỗi buổi chạy.',
-    badgeClass: 'bg-white/10 border-white/15',
-    iconClass: 'text-white',
+    badgeClass: 'bg-emerald-accent/15 border-emerald-accent/30',
+    iconClass: 'text-emerald-soft',
   },
   {
     icon: Sparkle,
     title: '2. AI tự động đọc chỉ số & tính Calo',
     description:
       'Trích xuất chính xác Calo tiêu hao, thời gian và vận tốc trong vài giây.',
-    badgeClass: 'bg-[#5DB07E]/20 border-[#5DB07E]/40',
-    iconClass: 'text-[#7cd9a2]',
+    badgeClass: 'bg-emerald-accent/20 border-emerald-accent/40',
+    iconClass: 'text-emerald-accent',
   },
   {
     icon: HardDrives,
@@ -57,6 +59,17 @@ const LOGIN_FEATURES: ReadonlyArray<LoginFeatureItem> = [
 export function LoginPage() {
   const { isAuthenticated, loginWithGoogle } = useAuth();
   const [bgSrc, setBgSrc] = useState<string>(LOCAL_BG_URL);
+  const [isRedirecting, setIsRedirecting] = useState<boolean>(false);
+
+  useEffect(() => {
+    const handlePageShow = () => {
+      setIsRedirecting(false);
+    };
+    window.addEventListener('pageshow', handlePageShow);
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow);
+    };
+  }, []);
 
   if (isAuthenticated) {
     return <Navigate to={ROUTES.HOME} replace />;
@@ -64,8 +77,15 @@ export function LoginPage() {
 
   const isNative = Capacitor.isNativePlatform();
 
+  const handleGoogleLogin = () => {
+    if (isRedirecting) return;
+    triggerHaptic(15);
+    setIsRedirecting(true);
+    loginWithGoogle();
+  };
+
   return (
-    <div className="fixed inset-0 flex flex-col w-full overflow-hidden bg-[#090E0D]">
+    <div className="fixed inset-0 flex flex-col justify-between h-[100dvh] w-full overflow-hidden bg-[#0b1116] select-none overscroll-none">
       <img
         src={bgSrc}
         alt=""
@@ -78,18 +98,18 @@ export function LoginPage() {
         className="pointer-events-none absolute inset-0 w-full h-full object-cover"
       />
       <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#091512]/80 via-[#090E0D]/85 to-[#090E0D]"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0b1116]/75 via-[#0b1116]/85 to-[#0b1116]"
         aria-hidden="true"
       />
 
-      <main className="relative z-10 flex-1 w-full max-w-md mx-auto overflow-y-auto overscroll-contain flex flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top)+24px)] pb-[calc(env(safe-area-inset-bottom)+24px)] gap-6">
+      <main className="relative z-10 flex-1 w-full max-w-md mx-auto overflow-y-auto overscroll-none flex flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top,0px)+16px)] pb-[calc(env(safe-area-inset-bottom,0px)*0.55+16px)] gap-6">
         <div className="flex flex-col gap-6 my-auto">
           <section className="flex flex-col items-center text-center gap-3">
-            <div className="w-20 h-20 rounded-[24px] bg-[#5DB07E] border border-white/25 shadow-[0_18px_42px_-8px_rgba(93,176,126,0.5)] flex items-center justify-center">
+            <div className="app-icon-glow w-20 h-20 rounded-[24px] flex items-center justify-center">
               <WalkScanLogoIcon className="w-12 h-12 text-white" />
             </div>
 
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#5DB07E]/15 border border-[#5DB07E]/35 text-[11px] font-semibold tracking-wide text-[#8ce5b0]">
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-accent/15 border border-emerald-accent/35 text-[11px] font-semibold tracking-wide text-emerald-soft">
               AI Treadmill &amp; Calorie Tracker
             </span>
 
@@ -106,14 +126,18 @@ export function LoginPage() {
           </section>
 
           <section aria-label="Tính năng chính">
-            <ul className="w-full rounded-[24px] bg-white/[0.06] border border-white/15 backdrop-blur-xl overflow-hidden divide-y divide-white/10 shadow-2xl shadow-black/40">
+            <ul className="glass-card w-full rounded-[24px] overflow-hidden divide-y divide-white/10 shadow-2xl shadow-black/40">
               {LOGIN_FEATURES.map(
                 ({ icon: Icon, title, description, badgeClass, iconClass }) => (
                   <li key={title} className="flex items-start gap-3.5 px-4 py-3.5">
                     <div
                       className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${badgeClass}`}
                     >
-                      <Icon className={`w-5 h-5 ${iconClass}`} aria-hidden="true" />
+                      <Icon
+                        className={`w-5 h-5 ${iconClass}`}
+                        weight="duotone"
+                        aria-hidden="true"
+                      />
                     </div>
                     <div className="flex flex-col gap-0.5 min-w-0">
                       <h2 className="text-[14px] font-semibold text-white leading-snug">
@@ -130,20 +154,38 @@ export function LoginPage() {
           </section>
         </div>
 
-        <div className="flex flex-col items-center gap-4">
+        <div className="flex flex-col items-center gap-3.5 shrink-0">
           <button
             type="button"
-            onClick={loginWithGoogle}
-            className="tap-scale google-cta-shadow min-h-[52px] w-full inline-flex items-center justify-center gap-3 rounded-full bg-primary-button text-on-primary-button px-6 py-4 text-[16px] font-semibold hover:opacity-95 cursor-pointer"
+            disabled={isRedirecting}
+            onClick={handleGoogleLogin}
+            className="active:scale-95 transition-transform duration-150 ease-out google-cta-shadow min-h-[52px] w-full inline-flex items-center justify-center gap-3 rounded-full bg-primary-button text-on-primary-button px-6 py-4 text-[16px] font-semibold hover:opacity-95 disabled:opacity-75 disabled:pointer-events-none cursor-pointer"
           >
-            <GoogleGIcon className="w-5 h-5 shrink-0" />
-            <span>Đăng nhập bằng Google</span>
+            {isRedirecting ? (
+              <>
+                <CircleNotch
+                  className="w-5 h-5 shrink-0 animate-spin text-emerald-accent"
+                  weight="bold"
+                  aria-hidden="true"
+                />
+                <span>Đang chuyển tới Google...</span>
+              </>
+            ) : (
+              <>
+                <GoogleGIcon className="w-5 h-5 shrink-0" />
+                <span>Đăng nhập bằng Google</span>
+              </>
+            )}
           </button>
 
           {!isNative && (
             <footer className="flex justify-center">
               <div className="glass-pill inline-flex items-center justify-center gap-2 rounded-full px-4 py-2">
-                <Export className="w-3.5 h-3.5 text-white/70" aria-hidden="true" />
+                <Export
+                  className="w-3.5 h-3.5 text-emerald-soft"
+                  weight="duotone"
+                  aria-hidden="true"
+                />
                 <span className="text-[12px] font-medium text-white/75">
                   Mở Safari → Thêm vào Màn hình chính
                 </span>
