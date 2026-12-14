@@ -77,7 +77,7 @@ export function CameraBox({
                 weight="fill"
                 aria-hidden="true"
               />
-              <span>Đang quét AI &amp; lưu Google Drive...</span>
+              <span>Đang quét AI siêu tốc...</span>
             </p>
             <p className="text-[13px] text-on-surface-variant">
               Hệ thống đang đọc calo, thời gian và quãng đường

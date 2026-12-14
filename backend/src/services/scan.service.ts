@@ -137,6 +137,90 @@ async function invalidateScanRelatedCaches(userId: string): Promise<void> {
   }
 }
 
+export async function analyzeAndCreateScan(
+  userId: string,
+  aiFile: Express.Multer.File,
+  note?: string
+): Promise<CreateScanResult> {
+  const analysis = await analyzeTreadmillImage(aiFile.buffer, aiFile.mimetype);
+
+  if (!analysis.isTreadmillScreen || analysis.calories <= 0) {
+    const errorMessage = !analysis.isTreadmillScreen
+      ? 'Ảnh không phải màn hình máy chạy bộ. Vui lòng chụp rõ màn hình hiển thị thông số tập luyện.'
+      : 'Không đọc được số calo hợp lệ (> 0) trên màn hình máy chạy bộ. Vui lòng chụp rõ nét hơn.';
+    throw new AppError(errorMessage, 422);
+  }
+
+  const scan = await prisma.scanRecord.create({
+    data: {
+      userId,
+      calories: analysis.calories,
+      durationMinutes: analysis.durationMinutes,
+      distanceKm: analysis.distanceKm,
+      confidence: analysis.confidence,
+      driveFileId: '',
+      driveFileUrl: '',
+      thumbnailUrl: '',
+      note: note?.trim() || null,
+      scanDate: getVietnamDateString(),
+    },
+    select: SCAN_RECORD_SELECT,
+  });
+
+  const streakResult = await updateStreaksAfterScan(userId);
+  await invalidateScanRelatedCaches(userId);
+
+  return {
+    scan,
+    streak: streakResult.personalStreak,
+    streakUpdate: {
+      ...streakResult.personalStreak,
+      isStreakLitToday: streakResult.isPersonalStreakLitToday,
+      activatedSquadIds: streakResult.activatedSquadIds,
+      litSquads: streakResult.litSquads,
+    },
+    activatedSquadIds: streakResult.activatedSquadIds,
+  };
+}
+
+export async function uploadOriginalScanImage(
+  userId: string,
+  scanId: string,
+  originalFile: Express.Multer.File
+): Promise<ScanRecordItem> {
+  const existing = await prisma.scanRecord.findFirst({
+    where: { id: scanId, userId },
+    select: { id: true, driveFileId: true },
+  });
+
+  if (!existing) {
+    throw new AppError('Không tìm thấy bản ghi quét ảnh.', 404);
+  }
+
+  const driveUpload = await uploadScanImageToDrive(
+    userId,
+    originalFile.buffer,
+    originalFile.mimetype
+  );
+
+  const updated = await prisma.scanRecord.update({
+    where: { id: scanId },
+    data: {
+      driveFileId: driveUpload.driveFileId,
+      driveFileUrl: driveUpload.driveFileUrl,
+      thumbnailUrl: driveUpload.thumbnailUrl,
+    },
+    select: SCAN_RECORD_SELECT,
+  });
+
+  if (existing.driveFileId && existing.driveFileId !== driveUpload.driveFileId) {
+    void deleteScanImageFromDrive(existing.driveFileId);
+  }
+
+  await invalidateScanRelatedCaches(userId);
+  return updated;
+}
+
 export async function createScan(
   userId: string,
   file: Express.Multer.File,
@@ -371,7 +455,9 @@ export async function deleteScan(
   });
 
   await Promise.all([
-    deleteScanImageFromDrive(existing.driveFileId),
+    existing.driveFileId
+      ? deleteScanImageFromDrive(existing.driveFileId)
+      : Promise.resolve(),
     invalidateScanRelatedCaches(userId),
   ]);
 

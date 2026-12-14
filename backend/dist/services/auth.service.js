@@ -1,0 +1,105 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.getGoogleAuthUrl = getGoogleAuthUrl;
+exports.handleGoogleCallback = handleGoogleCallback;
+exports.getCurrentUser = getCurrentUser;
+const googleapis_1 = require("googleapis");
+const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
+const env_1 = require("../config/env");
+const google_1 = require("../config/google");
+const prisma_1 = require("../config/prisma");
+const appError_1 = require("../utils/appError");
+const streak_service_1 = require("./streak.service");
+const GOOGLE_OAUTH_SCOPES = [
+    'https://www.googleapis.com/auth/userinfo.email',
+    'https://www.googleapis.com/auth/userinfo.profile',
+];
+function getGoogleAuthUrl(state) {
+    const oauthClient = (0, google_1.createOAuthClient)();
+    return oauthClient.generateAuthUrl({
+        access_type: 'online',
+        prompt: 'select_account',
+        scope: GOOGLE_OAUTH_SCOPES,
+        ...(state ? { state } : {}),
+    });
+}
+async function handleGoogleCallback(code) {
+    try {
+        const oauthClient = (0, google_1.createOAuthClient)();
+        const { tokens } = await oauthClient.getToken(code);
+        oauthClient.setCredentials(tokens);
+        const oauth2 = googleapis_1.google.oauth2({ version: 'v2', auth: oauthClient });
+        const { data: profile } = await oauth2.userinfo.get();
+        if (!profile.id || !profile.email) {
+            throw new appError_1.AppError('Không lấy được thông tin tài khoản Google hợp lệ.', 400);
+        }
+        const user = await prisma_1.prisma.user.upsert({
+            where: { googleId: profile.id },
+            update: {
+                email: profile.email,
+                name: profile.name || profile.email.split('@')[0],
+                avatarUrl: profile.picture ?? null,
+            },
+            create: {
+                googleId: profile.id,
+                email: profile.email,
+                name: profile.name || profile.email.split('@')[0],
+                avatarUrl: profile.picture ?? null,
+            },
+        });
+        const token = jsonwebtoken_1.default.sign({ userId: user.id }, env_1.env.JWT_SECRET, {
+            expiresIn: '30d',
+        });
+        const streak = (0, streak_service_1.computeStreakState)(user.currentStreak, user.longestStreak, user.lastScanDate);
+        return {
+            token,
+            user: {
+                id: user.id,
+                googleId: user.googleId,
+                email: user.email,
+                name: user.name,
+                avatarUrl: user.avatarUrl,
+                driveFolderId: user.driveFolderId,
+                currentStreak: streak.currentStreak,
+                longestStreak: streak.longestStreak,
+                lastScanDate: user.lastScanDate,
+                createdAt: user.createdAt,
+                updatedAt: user.updatedAt,
+                streak,
+            },
+        };
+    }
+    catch (error) {
+        if (error instanceof appError_1.AppError) {
+            throw error;
+        }
+        console.error('[Google OAuth Callback Error]', error);
+        throw new appError_1.AppError('Đăng nhập Google thất bại. Vui lòng thử lại.', 401);
+    }
+}
+async function getCurrentUser(userId) {
+    const user = await prisma_1.prisma.user.findUnique({
+        where: { id: userId },
+    });
+    if (!user) {
+        throw new appError_1.AppError('Không tìm thấy tài khoản người dùng.', 404);
+    }
+    const streak = (0, streak_service_1.computeStreakState)(user.currentStreak, user.longestStreak, user.lastScanDate);
+    return {
+        id: user.id,
+        googleId: user.googleId,
+        email: user.email,
+        name: user.name,
+        avatarUrl: user.avatarUrl,
+        driveFolderId: user.driveFolderId,
+        currentStreak: streak.currentStreak,
+        longestStreak: streak.longestStreak,
+        lastScanDate: user.lastScanDate,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+        streak,
+    };
+}

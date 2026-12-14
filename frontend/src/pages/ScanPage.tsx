@@ -12,8 +12,14 @@ import { useScanUpload } from '../hooks/useScanUpload';
 export function ScanPage() {
   const { user, logout } = useAuth();
   const { todaySummary } = useScanHistory(1, 30);
-  const { uploadImage, resetResult, result, isScanning, scanError } =
-    useScanUpload();
+  const {
+    uploadImage,
+    resetResult,
+    result,
+    isScanning,
+    driveUploadStatus,
+    scanError,
+  } = useScanUpload();
 
   const {
     cameraInputRef,
@@ -58,6 +64,7 @@ export function ScanPage() {
           <ScanResultCard
             scan={result.scan}
             previewUrl={previewUrl}
+            driveUploadStatus={driveUploadStatus}
             onScanAnother={handleScanAnother}
           />
         ) : (

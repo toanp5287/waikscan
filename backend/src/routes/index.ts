@@ -14,6 +14,7 @@ router.get('/health', (_req, res) => {
 });
 
 router.use('/auth', authRoutes);
+router.use('/scan', scanRoutes);
 router.use('/scans', scanRoutes);
 router.use('/squads', squadRoutes);
 

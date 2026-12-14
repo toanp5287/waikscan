@@ -50,18 +50,22 @@ export function SquadScanItemCard({
         onClick={() => onPreviewImage(scan, memberName)}
         className="tap-scale relative w-full aspect-[16/10] bg-surface overflow-hidden group cursor-pointer"
       >
-        <img
-          src={getOptimizedDriveImageUrl(
-            scan.driveFileId,
-            'w600',
-            scan.thumbnailUrl
-          )}
-          alt={`Ảnh quét của ${memberName}`}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-        />
+        {scan.driveFileId || scan.thumbnailUrl ? (
+          <img
+            src={getOptimizedDriveImageUrl(
+              scan.driveFileId,
+              'w600',
+              scan.thumbnailUrl
+            )}
+            alt={`Ảnh quét của ${memberName}`}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+          />
+        ) : (
+          <div className="w-full h-full skeleton-shimmer" />
+        )}
         <span className="absolute top-2.5 left-2.5 rounded-full px-2.5 py-0.5 bg-black/60 backdrop-blur-sm text-[11px] font-medium text-white tabular-nums">
           {formatVietnamTime(scan.createdAt)}
         </span>

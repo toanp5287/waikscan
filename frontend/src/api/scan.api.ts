@@ -11,6 +11,45 @@ import type {
 import { axiosClient } from './axiosClient';
 
 export const scanApi = {
+  async analyzeScan(aiFile: File, note?: string): Promise<CreateScanResult> {
+    const formData = new FormData();
+    formData.append('image', aiFile);
+    if (note && note.trim()) {
+      formData.append('note', note.trim());
+    }
+
+    const response = await axiosClient.post<ApiResponse<CreateScanResult>>(
+      '/scans/analyze',
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      }
+    );
+    return response.data.data;
+  },
+
+  async uploadOriginalImage(
+    scanId: string,
+    originalFile: File
+  ): Promise<ScanRecord> {
+    const formData = new FormData();
+    formData.append('scanId', scanId);
+    formData.append('image', originalFile);
+
+    const response = await axiosClient.post<ApiResponse<ScanRecord>>(
+      '/scans/upload-original',
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      }
+    );
+    return response.data.data;
+  },
+
   async uploadAndScan(file: File, note?: string): Promise<CreateScanResult> {
     const formData = new FormData();
     formData.append('image', file);

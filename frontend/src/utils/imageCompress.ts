@@ -39,14 +39,129 @@ function canvasToBlob(
   });
 }
 
+export interface PreparedScanImages {
+  originalFile: File;
+  aiFile: File;
+}
+
+function isHeicFile(file: File): boolean {
+  const type = file.type.toLowerCase();
+  return (
+    type === 'image/heic' ||
+    type === 'image/heif' ||
+    /\.(heic|heif)$/i.test(file.name)
+  );
+}
+
 export function validateImageFile(file: File): void {
   const allowed: readonly string[] = IMAGE_CONFIG.ALLOWED_TYPES;
-  if (file.type && !allowed.includes(file.type)) {
+  if (file.type && !allowed.includes(file.type) && !isHeicFile(file)) {
     throw new Error('Chỉ hỗ trợ ảnh định dạng JPG, PNG, WebP hoặc HEIC.');
   }
-  if (file.size > IMAGE_CONFIG.MAX_UPLOAD_BYTES * 3) {
+  if (file.size > IMAGE_CONFIG.MAX_ORIGINAL_UPLOAD_BYTES) {
     throw new Error('Ảnh quá lớn, vui lòng chọn ảnh dưới 15MB.');
   }
+}
+
+async function renderImageToJpegFile(
+  image: HTMLImageElement,
+  width: number,
+  height: number,
+  quality: number,
+  fileName: string
+): Promise<File> {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Trình duyệt không hỗ trợ xử lý ảnh.');
+  }
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(image, 0, 0, width, height);
+
+  const blob = await canvasToBlob(canvas, 'image/jpeg', quality);
+  return new File([blob], fileName, {
+    type: 'image/jpeg',
+    lastModified: Date.now(),
+  });
+}
+
+export async function prepareDualScanImages(
+  rawFile: File
+): Promise<PreparedScanImages> {
+  validateImageFile(rawFile);
+
+  let image: HTMLImageElement;
+  try {
+    image = await loadImageElement(rawFile);
+  } catch (error) {
+    if (isHeicFile(rawFile)) {
+      return { originalFile: rawFile, aiFile: rawFile };
+    }
+    throw error;
+  }
+
+  const baseName = rawFile.name.replace(/\.[^.]+$/, '') || 'walkscan';
+  const naturalWidth = Math.max(1, image.naturalWidth || image.width);
+  const naturalHeight = Math.max(1, image.naturalHeight || image.height);
+
+  // 1. Giữ nguyên ảnh gốc chất lượng cao (chỉ convert HEIC sang JPEG 0.95 nguyên kích thước)
+  const originalPromise: Promise<File> = isHeicFile(rawFile)
+    ? renderImageToJpegFile(
+        image,
+        naturalWidth,
+        naturalHeight,
+        IMAGE_CONFIG.ORIGINAL_HEIC_QUALITY,
+        `${baseName}.jpg`
+      )
+    : Promise.resolve(rawFile);
+
+  // 2. Tạo bản sao nhẹ tối ưu cho AI đọc số (max 960px, quality 0.72, ~100-150KB)
+  const longestEdge = Math.max(naturalWidth, naturalHeight);
+  const aiScale =
+    longestEdge > IMAGE_CONFIG.AI_MAX_DIMENSION_PX
+      ? IMAGE_CONFIG.AI_MAX_DIMENSION_PX / longestEdge
+      : 1;
+  const aiWidth = Math.max(1, Math.round(naturalWidth * aiScale));
+  const aiHeight = Math.max(1, Math.round(naturalHeight * aiScale));
+
+  const aiPromise = (async (): Promise<File> => {
+    let quality = IMAGE_CONFIG.AI_QUALITY;
+    let file = await renderImageToJpegFile(
+      image,
+      aiWidth,
+      aiHeight,
+      quality,
+      `${baseName}_ai.jpg`
+    );
+
+    while (
+      file.size > IMAGE_CONFIG.AI_TARGET_BYTES &&
+      quality > IMAGE_CONFIG.AI_MIN_QUALITY
+    ) {
+      quality = Math.max(IMAGE_CONFIG.AI_MIN_QUALITY, quality - 0.08);
+      file = await renderImageToJpegFile(
+        image,
+        aiWidth,
+        aiHeight,
+        quality,
+        `${baseName}_ai.jpg`
+      );
+    }
+
+    return file;
+  })();
+
+  const [originalFile, aiFile] = await Promise.all([
+    originalPromise,
+    aiPromise,
+  ]);
+
+  return { originalFile, aiFile };
 }
 
 export async function compressWorkoutImage(

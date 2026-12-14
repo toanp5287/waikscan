@@ -25,13 +25,12 @@ const geminiResponseSchema = z.object({
 
 const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
 
-const TREADMILL_PROMPT = `Bạn là hệ thống OCR chuyên đọc màn hình máy chạy bộ (treadmill console).
-Hãy phân tích hình ảnh được cung cấp và trả về JSON theo đúng schema yêu cầu:
-- isTreadmillScreen: true nếu ảnh chụp màn hình/bảng điều khiển máy chạy bộ hoặc thiết bị tập cardio hiển thị thông số tập luyện, ngược lại false.
-- calories: số calo đã đốt (kcal). Nếu không phải màn hình máy chạy bộ hoặc không đọc được, trả về 0.
-- durationMinutes: tổng thời gian tập tính bằng phút (ví dụ 30:30 -> 30.5). Nếu không có, trả về null.
-- distanceKm: quãng đường tính bằng km (nếu hiển thị miles thì quy đổi sang km bằng cách nhân 1.60934, làm tròn 2 chữ số thập phân). Nếu không có, trả về null.
-- confidence: mức độ tin cậy khi đọc số liệu ("HIGH", "MEDIUM", hoặc "LOW").`;
+const TREADMILL_PROMPT = `OCR màn hình máy chạy bộ. Trả về JSON:
+- isTreadmillScreen: true nếu là màn hình máy chạy bộ/cardio, ngược lại false.
+- calories: kcal (số >= 0, không rõ thì 0).
+- durationMinutes: phút (VD 30:30 -> 30.5, không có -> null).
+- distanceKm: km (miles * 1.60934, làm tròn 2 số thập phân, không có -> null).
+- confidence: "HIGH" | "MEDIUM" | "LOW".`;
 
 function extractStatusCode(error: unknown): number | null {
   if (
@@ -58,6 +57,7 @@ async function callGeminiWithModel(
   buffer: Buffer,
   mimeType: string
 ): Promise<string> {
+  const isGemini25 = model.includes('2.5');
   const response = await ai.models.generateContent({
     model,
     contents: [
@@ -76,6 +76,7 @@ async function callGeminiWithModel(
     ],
     config: {
       temperature: 0.1,
+      ...(isGemini25 ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
       responseMimeType: 'application/json',
       responseSchema: {
         type: Type.OBJECT,
@@ -126,6 +127,7 @@ export async function analyzeTreadmillImage(
   buffer: Buffer,
   mimeType: string
 ): Promise<TreadmillAnalysisResult> {
+  console.time('ai-scan');
   try {
     let rawText: string;
     try {
@@ -163,8 +165,11 @@ export async function analyzeTreadmillImage(
       confidence: validated.confidence,
     };
   } catch (error: unknown) {
-    console.error('[Gemini Service Error]', error);
     const status = extractStatusCode(error);
+    console.error('[Gemini Service Error]', {
+      status,
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
     if (status === 429) {
       throw new AppError(
         'Hệ thống AI đang quá tải hoặc hết hạn mức tạm thời. Vui lòng thử lại sau ít phút.',
@@ -175,5 +180,7 @@ export async function analyzeTreadmillImage(
       'Không thể phân tích ảnh bằng AI lúc này. Vui lòng thử lại.',
       502
     );
+  } finally {
+    console.timeEnd('ai-scan');
   }
 }

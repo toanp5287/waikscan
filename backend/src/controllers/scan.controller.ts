@@ -1,15 +1,21 @@
 import { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import {
+  analyzeAndCreateScan,
   createScan,
   deleteScan,
   getUserScans,
   updateScan,
+  uploadOriginalScanImage,
 } from '../services/scan.service';
 import { AppError } from '../utils/appError';
 
 const createScanBodySchema = z.object({
   note: z.string().max(500, 'Ghi chú tối đa 500 ký tự.').optional(),
+});
+
+const uploadOriginalBodySchema = z.object({
+  scanId: z.string().min(1, 'Thiếu mã bản ghi quét ảnh.'),
 });
 
 const getScansQuerySchema = z.object({
@@ -55,6 +61,60 @@ const updateScanBodySchema = z
       data.note !== undefined,
     { message: 'Vui lòng cung cấp ít nhất một trường cần cập nhật.' }
   );
+
+export async function analyzeScanHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!req.userId) {
+      throw new AppError('Vui lòng đăng nhập để tiếp tục.', 401);
+    }
+
+    if (!req.file) {
+      throw new AppError('Vui lòng tải lên một ảnh màn hình máy chạy bộ.', 400);
+    }
+
+    const { note } = createScanBodySchema.parse(req.body ?? {});
+    const result = await analyzeAndCreateScan(req.userId, req.file, note);
+
+    res.status(201).json({
+      success: true,
+      message: 'Phân tích AI và lưu kết quả tập luyện thành công.',
+      data: result,
+    });
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
+export async function uploadOriginalScanImageHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!req.userId) {
+      throw new AppError('Vui lòng đăng nhập để tiếp tục.', 401);
+    }
+
+    if (!req.file) {
+      throw new AppError('Vui lòng cung cấp ảnh gốc để lưu lên Google Drive.', 400);
+    }
+
+    const { scanId } = uploadOriginalBodySchema.parse(req.body ?? {});
+    const updated = await uploadOriginalScanImage(req.userId, scanId, req.file);
+
+    res.status(200).json({
+      success: true,
+      message: 'Đã lưu ảnh gốc chất lượng cao lên Google Drive.',
+      data: updated,
+    });
+  } catch (error: unknown) {
+    next(error);
+  }
+}
 
 export async function createScanHandler(
   req: Request,

@@ -6,15 +6,22 @@ export const PWA_DISMISSED_STORAGE_KEY = 'walkscan_pwa_install_dismissed';
 
 export const IMAGE_CONFIG = {
   MAX_UPLOAD_BYTES: 5 * 1024 * 1024,
+  MAX_ORIGINAL_UPLOAD_BYTES: 15 * 1024 * 1024,
   TARGET_COMPRESSED_BYTES: 950 * 1024,
   MAX_DIMENSION_PX: 1280,
   INITIAL_QUALITY: 0.8,
   MIN_QUALITY: 0.45,
+  AI_MAX_DIMENSION_PX: 960,
+  AI_QUALITY: 0.72,
+  AI_TARGET_BYTES: 150 * 1024,
+  AI_MIN_QUALITY: 0.55,
+  ORIGINAL_HEIC_QUALITY: 0.95,
   ALLOWED_TYPES: [
     'image/jpeg',
     'image/png',
     'image/webp',
     'image/heic',
+    'image/heif',
   ] as const,
 };
 

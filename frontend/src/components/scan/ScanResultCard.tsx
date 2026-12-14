@@ -1,4 +1,5 @@
 import { Camera, Fire, Path, Timer } from '@phosphor-icons/react';
+import type { OriginalDriveUploadStatus } from '../../hooks/useScanUpload';
 import type { ScanRecord } from '../../types';
 import {
   formatCalories,
@@ -12,19 +13,24 @@ import { ScanPreviewFrame } from './ScanPreviewFrame';
 interface ScanResultCardProps {
   scan: ScanRecord;
   previewUrl: string | null;
+  driveUploadStatus?: OriginalDriveUploadStatus;
   onScanAnother: () => void;
 }
 
 export function ScanResultCard({
   scan,
   previewUrl,
+  driveUploadStatus = 'saved',
   onScanAnother,
 }: ScanResultCardProps) {
   const confidenceInfo = formatConfidenceLabel(scan.confidence);
 
   return (
     <div className="flex flex-col gap-4">
-      <ScanPreviewFrame imageSrc={previewUrl || scan.thumbnailUrl} />
+      <ScanPreviewFrame
+        imageSrc={previewUrl || scan.thumbnailUrl}
+        driveUploadStatus={driveUploadStatus}
+      />
 
       <article className="glass-card w-full rounded-[24px] p-4 flex flex-col gap-4">
         <div className="flex flex-col items-center text-center gap-1 pt-1">

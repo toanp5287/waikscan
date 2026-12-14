@@ -7,9 +7,11 @@ const ALLOWED_MIME_TYPES = new Set<string>([
   'image/png',
   'image/webp',
   'image/heic',
+  'image/heif',
 ]);
 
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+const MAX_AI_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+const MAX_ORIGINAL_FILE_SIZE_BYTES = 15 * 1024 * 1024; // 15MB cho ảnh gốc chất lượng cao
 
 const fileFilter = (
   _req: Request,
@@ -31,7 +33,16 @@ const fileFilter = (
 export const uploadMiddleware = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: MAX_FILE_SIZE_BYTES,
+    fileSize: MAX_AI_FILE_SIZE_BYTES,
+    files: 1,
+  },
+  fileFilter,
+});
+
+export const uploadOriginalMiddleware = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: MAX_ORIGINAL_FILE_SIZE_BYTES,
     files: 1,
   },
   fileFilter,

@@ -1,8 +1,10 @@
 import { Router } from 'express';
 import {
+  analyzeScanHandler,
   createScanHandler,
   deleteScanHandler,
   getScansHandler,
+  uploadOriginalScanImageHandler,
 } from '../controllers/scan.controller';
 import {
   addCommentHandler,
@@ -10,12 +12,21 @@ import {
   toggleReactionHandler,
 } from '../controllers/scanSocial.controller';
 import { authMiddleware } from '../middlewares/auth.middleware';
-import { uploadMiddleware } from '../middlewares/upload.middleware';
+import {
+  uploadMiddleware,
+  uploadOriginalMiddleware,
+} from '../middlewares/upload.middleware';
 
 const router = Router();
 
 router.use(authMiddleware);
 
+router.post('/analyze', uploadMiddleware.single('image'), analyzeScanHandler);
+router.post(
+  '/upload-original',
+  uploadOriginalMiddleware.single('image'),
+  uploadOriginalScanImageHandler
+);
 router.post('/', uploadMiddleware.single('image'), createScanHandler);
 router.get('/', getScansHandler);
 router.delete('/:id', deleteScanHandler);

@@ -1,10 +1,18 @@
-import { CloudCheck } from 'lucide-react';
+import { CloudArrowUp, CloudCheck, WarningCircle } from '@phosphor-icons/react';
+import type { OriginalDriveUploadStatus } from '../../hooks/useScanUpload';
 
 interface ScanPreviewFrameProps {
   imageSrc: string;
+  driveUploadStatus?: OriginalDriveUploadStatus;
 }
 
-export function ScanPreviewFrame({ imageSrc }: ScanPreviewFrameProps) {
+export function ScanPreviewFrame({
+  imageSrc,
+  driveUploadStatus = 'saved',
+}: ScanPreviewFrameProps) {
+  const isUploading = driveUploadStatus === 'uploading';
+  const isError = driveUploadStatus === 'error';
+
   return (
     <div className="relative w-full aspect-[16/10] rounded-[24px] overflow-hidden border border-white/15 bg-surface">
       <img
@@ -13,11 +21,42 @@ export function ScanPreviewFrame({ imageSrc }: ScanPreviewFrameProps) {
         className="w-full h-full object-cover"
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/20" />
-      <div className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 bg-emerald-accent/20 border border-emerald-accent/40 backdrop-blur-md">
-        <CloudCheck className="w-3.5 h-3.5 text-emerald-accent" />
-        <span className="text-[11px] font-medium text-emerald-soft">
-          Đã lưu Drive
-        </span>
+      <div
+        className={[
+          'absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 border backdrop-blur-md',
+          isError
+            ? 'bg-error/20 border-error/40'
+            : 'bg-emerald-accent/20 border-emerald-accent/40',
+        ].join(' ')}
+      >
+        {isUploading ? (
+          <>
+            <CloudArrowUp
+              className="w-3.5 h-3.5 text-emerald-accent animate-pulse"
+              weight="fill"
+            />
+            <span className="text-[11px] font-medium text-emerald-soft">
+              Đang lưu ảnh gốc...
+            </span>
+          </>
+        ) : isError ? (
+          <>
+            <WarningCircle className="w-3.5 h-3.5 text-error" weight="fill" />
+            <span className="text-[11px] font-medium text-error">
+              Chưa lưu được Drive
+            </span>
+          </>
+        ) : (
+          <>
+            <CloudCheck
+              className="w-3.5 h-3.5 text-emerald-accent"
+              weight="fill"
+            />
+            <span className="text-[11px] font-medium text-emerald-soft">
+              Đã lưu ảnh gốc Drive
+            </span>
+          </>
+        )}
       </div>
       <svg
         className="pointer-events-none absolute inset-0 w-full h-full text-emerald-accent scan-bracket-glow"

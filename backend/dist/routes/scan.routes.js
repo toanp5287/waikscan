@@ -1,0 +1,18 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const scan_controller_1 = require("../controllers/scan.controller");
+const scanSocial_controller_1 = require("../controllers/scanSocial.controller");
+const auth_middleware_1 = require("../middlewares/auth.middleware");
+const upload_middleware_1 = require("../middlewares/upload.middleware");
+const router = (0, express_1.Router)();
+router.use(auth_middleware_1.authMiddleware);
+router.post('/analyze', upload_middleware_1.uploadMiddleware.single('image'), scan_controller_1.analyzeScanHandler);
+router.post('/upload-original', upload_middleware_1.uploadOriginalMiddleware.single('image'), scan_controller_1.uploadOriginalScanImageHandler);
+router.post('/', upload_middleware_1.uploadMiddleware.single('image'), scan_controller_1.createScanHandler);
+router.get('/', scan_controller_1.getScansHandler);
+router.delete('/:id', scan_controller_1.deleteScanHandler);
+router.post('/:id/reactions', scanSocial_controller_1.toggleReactionHandler);
+router.post('/:id/comments', scanSocial_controller_1.addCommentHandler);
+router.delete('/:id/comments/:commentId', scanSocial_controller_1.deleteCommentHandler);
+exports.default = router;

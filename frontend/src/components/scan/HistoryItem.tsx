@@ -29,18 +29,22 @@ export function HistoryItem({
         className="tap-scale relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-white/10 bg-surface group cursor-pointer"
         title="Phóng to ảnh quét"
       >
-        <img
-          src={getOptimizedDriveImageUrl(
-            scan.driveFileId,
-            'w600',
-            scan.thumbnailUrl
-          )}
-          alt={`Ảnh quét ${formatCalories(scan.calories)}`}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-cover"
-        />
+        {scan.driveFileId || scan.thumbnailUrl ? (
+          <img
+            src={getOptimizedDriveImageUrl(
+              scan.driveFileId,
+              'w600',
+              scan.thumbnailUrl
+            )}
+            alt={`Ảnh quét ${formatCalories(scan.calories)}`}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div className="w-full h-full skeleton-shimmer" />
+        )}
         <span className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
           <MagnifyingGlassPlus className="w-4 h-4 text-white" weight="bold" />
         </span>
