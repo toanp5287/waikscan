@@ -65,7 +65,7 @@ export function LoginPage() {
   const isNative = Capacitor.isNativePlatform();
 
   return (
-    <div className="fixed inset-0 flex flex-col h-[100dvh] w-full overflow-hidden bg-[#090E0D]">
+    <div className="fixed inset-0 flex flex-col w-full overflow-hidden bg-[#090E0D]">
       <img
         src={bgSrc}
         alt=""

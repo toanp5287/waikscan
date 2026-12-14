@@ -10,7 +10,7 @@ export function ProtectedRoute() {
 
   if (isLoading) {
     return (
-      <div className="fixed inset-0 flex flex-col h-[100dvh] w-full items-center justify-center bg-background overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      <div className="fixed inset-0 flex flex-col w-full items-center justify-center bg-background overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         <Spinner size="lg" label="Đang tải phiên đăng nhập..." />
       </div>
     );
@@ -21,7 +21,7 @@ export function ProtectedRoute() {
   }
 
   return (
-    <div className="fixed inset-0 flex flex-col h-[100dvh] w-full overflow-hidden bg-background">
+    <div className="fixed inset-0 flex flex-col w-full overflow-hidden bg-background">
       <div
         className="pointer-events-none fixed inset-0 ambient-emerald-glow-top"
         aria-hidden="true"

@@ -19,7 +19,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="fixed bottom-0 inset-x-0 z-50 bg-[#0d141a]/90 backdrop-blur-xl border-t border-white/10 pt-2 pb-[max(10px,calc(env(safe-area-inset-bottom)-14px))]"
+      className="fixed bottom-0 inset-x-0 z-50 bg-[#0b1116]/92 backdrop-blur-xl border-t border-white/10 pt-1.5 pb-[max(8px,calc(env(safe-area-inset-bottom)-18px))]"
     >
       <div className="w-full max-w-md mx-auto px-3 grid grid-cols-4 items-center gap-1">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
