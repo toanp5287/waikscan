@@ -5,6 +5,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { authApi } from '../api/auth.api';
 import { QUERY_KEYS } from '../constants/config';
@@ -20,8 +22,7 @@ export interface AuthContextValue {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  loginWithGoogleCredential: (credential: string) => Promise<void>;
-  loginWithGoogleCode: (code: string) => Promise<void>;
+  loginWithGoogle: () => void;
   completeLogin: (accessToken: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -46,28 +47,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     queryFn: authApi.getMe,
     enabled: Boolean(token),
     retry: false,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 60 * 1000,
   });
 
-  const loginWithGoogleCredential = useCallback(
-    async (credential: string) => {
-      const authResult = await authApi.verifyGoogleCredential(credential);
-      setStoredToken(authResult.token);
-      setToken(authResult.token);
-      queryClient.setQueryData(QUERY_KEYS.ME, authResult.user);
-    },
-    [queryClient]
-  );
-
-  const loginWithGoogleCode = useCallback(
-    async (code: string) => {
-      const authResult = await authApi.verifyGoogleCode(code);
-      setStoredToken(authResult.token);
-      setToken(authResult.token);
-      queryClient.setQueryData(QUERY_KEYS.ME, authResult.user);
-    },
-    [queryClient]
-  );
+  const loginWithGoogle = useCallback(() => {
+    if (Capacitor.isNativePlatform()) {
+      void Browser.open({ url: authApi.getGoogleLoginUrl('mobile') });
+      return;
+    }
+    window.location.assign(authApi.getGoogleLoginUrl());
+  }, []);
 
   const completeLogin = useCallback(
     async (accessToken: string) => {
@@ -98,8 +87,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       token,
       isAuthenticated,
       isLoading,
-      loginWithGoogleCredential,
-      loginWithGoogleCode,
+      loginWithGoogle,
       completeLogin,
       logout,
       refreshUser,
@@ -109,8 +97,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       token,
       isAuthenticated,
       isLoading,
-      loginWithGoogleCredential,
-      loginWithGoogleCode,
+      loginWithGoogle,
       completeLogin,
       logout,
       refreshUser,

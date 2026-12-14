@@ -1,8 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { GoogleOAuthProvider } from '@react-oauth/google';
+import { lazy, Suspense } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { authApi } from './api/auth.api';
 import { ScanListSkeleton } from './components/common/ScanListSkeleton';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { ROUTES } from './constants/config';
@@ -52,27 +50,7 @@ function NativeAppBridge() {
 }
 
 export function App() {
-  const [googleClientId, setGoogleClientId] = useState<string>(
-    () => (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() || ''
-  );
-
-  useEffect(() => {
-    if (googleClientId) return;
-    let active = true;
-    void authApi
-      .getGoogleClientId()
-      .then((id) => {
-        if (active && id) {
-          setGoogleClientId(id);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [googleClientId]);
-
-  const appTree = (
+  return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
@@ -102,15 +80,6 @@ export function App() {
         </BrowserRouter>
       </AuthProvider>
     </QueryClientProvider>
-  );
-
-  return (
-    <GoogleOAuthProvider
-      key={googleClientId || 'pending'}
-      clientId={googleClientId || 'pending-client-id'}
-    >
-      {appTree}
-    </GoogleOAuthProvider>
   );
 }
 
