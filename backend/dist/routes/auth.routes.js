@@ -5,6 +5,7 @@ const auth_controller_1 = require("../controllers/auth.controller");
 const auth_middleware_1 = require("../middlewares/auth.middleware");
 const router = (0, express_1.Router)();
 router.get('/google/config', auth_controller_1.getGoogleClientConfig);
+router.post('/google/verify', auth_controller_1.googleDirectLogin);
 router.post('/google', auth_controller_1.googleDirectLogin);
 router.get('/google', auth_controller_1.redirectToGoogle);
 router.get('/google/callback', auth_controller_1.googleCallback);

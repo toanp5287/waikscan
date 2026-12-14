@@ -1,4 +1,3 @@
-import { API_BASE_URL } from '../constants/config';
 import type { ApiResponse, UserProfile } from '../types';
 import { axiosClient } from './axiosClient';
 
@@ -10,11 +9,6 @@ export interface GoogleAuthResult {
 let cachedClientId: string | null = null;
 
 export const authApi = {
-  getGoogleLoginUrl(platform?: 'mobile'): string {
-    const baseUrl = `${API_BASE_URL}/auth/google`;
-    return platform === 'mobile' ? `${baseUrl}?platform=mobile` : baseUrl;
-  },
-
   async getGoogleClientId(): Promise<string> {
     const envClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as
       | string
@@ -32,20 +26,18 @@ export const authApi = {
     return cachedClientId;
   },
 
-  async loginWithGoogleCode(code: string): Promise<GoogleAuthResult> {
+  async verifyGoogleCredential(credential: string): Promise<GoogleAuthResult> {
     const response = await axiosClient.post<ApiResponse<GoogleAuthResult>>(
-      '/auth/google',
-      { code }
+      '/auth/google/verify',
+      { credential }
     );
     return response.data.data;
   },
 
-  async loginWithGoogleCredential(
-    credential: string
-  ): Promise<GoogleAuthResult> {
+  async verifyGoogleCode(code: string): Promise<GoogleAuthResult> {
     const response = await axiosClient.post<ApiResponse<GoogleAuthResult>>(
-      '/auth/google',
-      { credential }
+      '/auth/google/verify',
+      { code }
     );
     return response.data.data;
   },

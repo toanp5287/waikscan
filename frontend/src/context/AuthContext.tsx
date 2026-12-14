@@ -5,8 +5,6 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Browser } from '@capacitor/browser';
-import { Capacitor } from '@capacitor/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { authApi } from '../api/auth.api';
 import { QUERY_KEYS } from '../constants/config';
@@ -16,18 +14,14 @@ import {
   getStoredToken,
   setStoredToken,
 } from '../utils/storage';
-import {
-  GOOGLE_POPUP_BLOCKED,
-  GOOGLE_POPUP_CLOSED,
-  requestGooglePopupCode,
-} from '../utils/googleGsi';
 
 export interface AuthContextValue {
   user: UserProfile | null;
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  loginWithGoogle: () => Promise<void>;
+  loginWithGoogleCredential: (credential: string) => Promise<void>;
+  loginWithGoogleCode: (code: string) => Promise<void>;
   completeLogin: (accessToken: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -55,31 +49,25 @@ export function AuthProvider({ children }: AuthProviderProps) {
     staleTime: 5 * 60 * 1000,
   });
 
-  const loginWithGoogle = useCallback(async () => {
-    if (Capacitor.isNativePlatform()) {
-      void Browser.open({ url: authApi.getGoogleLoginUrl('mobile') });
-      return;
-    }
-
-    try {
-      const clientId = await authApi.getGoogleClientId();
-      const code = await requestGooglePopupCode(clientId);
-      const authResult = await authApi.loginWithGoogleCode(code);
+  const loginWithGoogleCredential = useCallback(
+    async (credential: string) => {
+      const authResult = await authApi.verifyGoogleCredential(credential);
       setStoredToken(authResult.token);
       setToken(authResult.token);
       queryClient.setQueryData(QUERY_KEYS.ME, authResult.user);
-    } catch (error: unknown) {
-      if (error instanceof Error && error.message === GOOGLE_POPUP_CLOSED) {
-        return;
-      }
-      if (error instanceof Error && error.message === GOOGLE_POPUP_BLOCKED) {
-        window.location.assign(authApi.getGoogleLoginUrl());
-        return;
-      }
-      // Fallback sang redirect OAuth tiêu chuẩn nếu trình duyệt chặn GIS popup
-      window.location.assign(authApi.getGoogleLoginUrl());
-    }
-  }, [queryClient]);
+    },
+    [queryClient]
+  );
+
+  const loginWithGoogleCode = useCallback(
+    async (code: string) => {
+      const authResult = await authApi.verifyGoogleCode(code);
+      setStoredToken(authResult.token);
+      setToken(authResult.token);
+      queryClient.setQueryData(QUERY_KEYS.ME, authResult.user);
+    },
+    [queryClient]
+  );
 
   const completeLogin = useCallback(
     async (accessToken: string) => {
@@ -110,7 +98,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       token,
       isAuthenticated,
       isLoading,
-      loginWithGoogle,
+      loginWithGoogleCredential,
+      loginWithGoogleCode,
       completeLogin,
       logout,
       refreshUser,
@@ -120,7 +109,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       token,
       isAuthenticated,
       isLoading,
-      loginWithGoogle,
+      loginWithGoogleCredential,
+      loginWithGoogleCode,
       completeLogin,
       logout,
       refreshUser,

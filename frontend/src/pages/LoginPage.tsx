@@ -1,20 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import {
+  GoogleLogin,
+  useGoogleOneTapLogin,
+  type CredentialResponse,
+} from '@react-oauth/google';
 import {
   Camera,
   CircleNotch,
   Export,
   HardDrives,
   Sparkle,
+  WarningCircle,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import { Navigate } from 'react-router-dom';
-import { GoogleGIcon } from '../components/common/BrandIcons';
 import { WalkMascot } from '../components/WalkMascot';
-import { authApi } from '../api/auth.api';
 import { ROUTES } from '../constants/config';
 import { useAuth } from '../hooks/useAuth';
-import { loadGoogleGsi } from '../utils/googleGsi';
+import { extractErrorMessage } from '../utils/formatters';
 import { triggerHaptic } from '../utils/haptic.util';
 
 const LOCAL_BG_URL = '/images/treadmill-bg.jpg';
@@ -57,43 +61,54 @@ const LOGIN_FEATURES: ReadonlyArray<LoginFeatureItem> = [
 ];
 
 export function LoginPage() {
-  const { isAuthenticated, loginWithGoogle } = useAuth();
+  const { isAuthenticated, loginWithGoogleCredential } = useAuth();
   const [bgSrc, setBgSrc] = useState<string>(LOCAL_BG_URL);
-  const [isRedirecting, setIsRedirecting] = useState<boolean>(false);
+  const [isVerifying, setIsVerifying] = useState<boolean>(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const handlePageShow = () => {
-      setIsRedirecting(false);
-    };
-    window.addEventListener('pageshow', handlePageShow);
+  const handleCredentialSuccess = useCallback(
+    async (response: CredentialResponse) => {
+      const credential = response.credential;
+      if (!credential) {
+        setAuthError('Không nhận được mã xác thực từ Google. Vui lòng thử lại.');
+        return;
+      }
 
-    // Tải sẵn Google Identity Services & clientId để popup mở tức thì trong user gesture trên iOS Safari
-    if (!Capacitor.isNativePlatform()) {
-      void loadGoogleGsi().catch(() => {});
-      void authApi.getGoogleClientId().catch(() => {});
-    }
+      triggerHaptic(15);
+      setAuthError(null);
+      setIsVerifying(true);
+      try {
+        await loginWithGoogleCredential(credential);
+      } catch (error: unknown) {
+        setAuthError(
+          extractErrorMessage(
+            error,
+            'Đăng nhập Google thất bại. Vui lòng thử lại.'
+          )
+        );
+      } finally {
+        setIsVerifying(false);
+      }
+    },
+    [loginWithGoogleCredential]
+  );
 
-    return () => {
-      window.removeEventListener('pageshow', handlePageShow);
-    };
-  }, []);
+  // Tự động bật hộp thoại One-Tap chọn tài khoản Google có sẵn khi mở màn Login
+  useGoogleOneTapLogin({
+    disabled: isAuthenticated || isVerifying,
+    onSuccess: (response) => {
+      void handleCredentialSuccess(response);
+    },
+    onError: () => {
+      // Bỏ qua lỗi im lặng khi One-Tap bị đóng hoặc không khả dụng
+    },
+  });
 
   if (isAuthenticated) {
     return <Navigate to={ROUTES.HOME} replace />;
   }
 
   const isNative = Capacitor.isNativePlatform();
-
-  const handleGoogleLogin = async () => {
-    if (isRedirecting) return;
-    triggerHaptic(15);
-    setIsRedirecting(true);
-    try {
-      await loginWithGoogle();
-    } finally {
-      setIsRedirecting(false);
-    }
-  };
 
   return (
     <div className="fixed inset-0 flex flex-col justify-between h-[100dvh] w-full overflow-hidden bg-[#0b1116] select-none overscroll-none">
@@ -113,13 +128,13 @@ export function LoginPage() {
         aria-hidden="true"
       />
 
-      <main className="relative z-10 flex-1 w-full max-w-md mx-auto overflow-y-auto overscroll-none flex flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top,0px)+16px)] pb-[calc(env(safe-area-inset-bottom,0px)*0.55+16px)] gap-6">
-        <div className="flex flex-col gap-6 my-auto">
+      <main className="relative z-10 flex-1 w-full max-w-md mx-auto overflow-y-auto overscroll-none flex flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top,0px)+16px)] pb-[calc(env(safe-area-inset-bottom,0px)*0.55+16px)] gap-5">
+        <div className="flex flex-col gap-5 my-auto">
           <section className="flex flex-col items-center text-center gap-2.5">
             <div className="animate-mascot-pop">
               <WalkMascot
                 mood="welcome"
-                size={100}
+                size={96}
                 speechBubble="Chào bạn! Cùng Walky giữ lửa chạy bộ mỗi ngày nhé!"
               />
             </div>
@@ -169,29 +184,43 @@ export function LoginPage() {
           </section>
         </div>
 
-        <div className="flex flex-col items-center gap-3.5 shrink-0">
-          <button
-            type="button"
-            disabled={isRedirecting}
-            onClick={() => void handleGoogleLogin()}
-            className="active:scale-95 transition-transform duration-150 ease-out google-cta-shadow min-h-[52px] w-full inline-flex items-center justify-center gap-3 rounded-full bg-primary-button text-on-primary-button px-6 py-4 text-[16px] font-semibold hover:opacity-95 disabled:opacity-75 disabled:pointer-events-none cursor-pointer"
-          >
-            {isRedirecting ? (
-              <>
-                <CircleNotch
-                  className="w-5 h-5 shrink-0 animate-spin text-emerald-accent"
-                  weight="bold"
-                  aria-hidden="true"
-                />
-                <span>Đang chuyển tới Google...</span>
-              </>
-            ) : (
-              <>
-                <GoogleGIcon className="w-5 h-5 shrink-0" />
-                <span>Đăng nhập bằng Google</span>
-              </>
-            )}
-          </button>
+        <div className="flex flex-col items-center gap-3 shrink-0">
+          {authError && (
+            <div className="w-full rounded-2xl px-4 py-2.5 bg-error/15 border border-error/35 flex items-center gap-2 text-[13px] text-error">
+              <WarningCircle className="w-4 h-4 shrink-0" weight="fill" />
+              <span>{authError}</span>
+            </div>
+          )}
+
+          {isVerifying ? (
+            <div className="min-h-[48px] w-full inline-flex items-center justify-center gap-2.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-xl px-6 py-3 text-[15px] font-semibold text-white">
+              <CircleNotch
+                className="w-5 h-5 animate-spin text-emerald-accent shrink-0"
+                weight="bold"
+                aria-hidden="true"
+              />
+              <span>Đang xác thực tài khoản Google...</span>
+            </div>
+          ) : (
+            <div className="active:scale-95 transition-transform duration-150 ease-out w-full flex items-center justify-center">
+              <GoogleLogin
+                ux_mode="popup"
+                theme="filled_black"
+                shape="pill"
+                size="large"
+                text="signin_with"
+                width="320"
+                onSuccess={(response) => {
+                  void handleCredentialSuccess(response);
+                }}
+                onError={() => {
+                  setAuthError(
+                    'Không thể mở cửa sổ chọn tài khoản Google. Vui lòng thử lại.'
+                  );
+                }}
+              />
+            </div>
+          )}
 
           {!isNative && (
             <footer className="flex justify-center">
