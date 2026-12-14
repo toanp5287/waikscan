@@ -1,13 +1,19 @@
+import { useState } from 'react';
 import {
   ArrowClockwise,
   CheckCircle,
+  ClipboardText,
   EnvelopeSimple,
-  Key,
   WarningCircle,
+  X,
 } from '@phosphor-icons/react';
 import { Spinner } from '../common/Spinner';
 import { useEmailOtpLogin } from '../../hooks/useEmailOtpLogin';
 import { triggerHaptic } from '../../utils/haptic.util';
+import { EmailOnScreenKeyboard } from './EmailOnScreenKeyboard';
+import { OtpNumericKeyboard } from './OtpNumericKeyboard';
+
+const OTP_SLOTS = [0, 1, 2, 3, 4, 5] as const;
 
 export function Ios16OtpLoginForm() {
   const {
@@ -18,16 +24,23 @@ export function Ios16OtpLoginForm() {
     errorMessage,
     infoMessage,
     resendSeconds,
-    setEmail,
-    setOtp,
+    appendEmailChar,
+    appendGmailDomain,
+    backspaceEmail,
+    clearEmail,
+    pasteEmailFromClipboard,
+    appendOtpDigit,
+    backspaceOtp,
+    clearOtp,
     handleSendOtp,
-    handleVerifyOtp,
     handleResendOtp,
     handleChangeEmail,
   } = useEmailOtpLogin();
 
+  const [isEmailKeyboardOpen, setIsEmailKeyboardOpen] = useState(true);
+
   return (
-    <div className="relative z-20 glass-card w-full rounded-[24px] p-4 border border-emerald-accent/25 bg-[#0b1116]/90 flex flex-col gap-3 shadow-2xl shadow-black/40">
+    <div className="relative z-20 glass-card w-full rounded-[24px] p-3.5 border border-emerald-accent/25 bg-[#0b1116]/95 flex flex-col gap-3 shadow-2xl shadow-black/50">
       {errorMessage && (
         <div
           role="alert"
@@ -54,39 +67,82 @@ export function Ios16OtpLoginForm() {
       )}
 
       {step === 'email' ? (
-        <form
-          onSubmit={(e) => {
-            triggerHaptic(15);
-            void handleSendOtp(e);
-          }}
-          className="flex flex-col gap-3"
-        >
-          <div className="relative flex items-center">
+        <div className="flex flex-col gap-2.5">
+          <div
+            role="textbox"
+            aria-label="Địa chỉ Gmail"
+            aria-readonly="true"
+            tabIndex={0}
+            onClick={() => setIsEmailKeyboardOpen(true)}
+            className={`min-h-[50px] w-full rounded-2xl bg-[#0b1116] px-3 py-2 border transition-colors flex items-center gap-2 cursor-pointer ${
+              isEmailKeyboardOpen
+                ? 'border-[#10b981] shadow-[0_0_0_1px_rgba(16,185,129,0.35)]'
+                : 'border-white/15'
+            }`}
+          >
             <EnvelopeSimple
-              className="w-5 h-5 text-emerald-soft/80 absolute left-4 z-30 pointer-events-none"
+              className="w-5 h-5 text-emerald-soft/80 shrink-0"
               weight="duotone"
               aria-hidden="true"
             />
-            <input
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              autoCapitalize="none"
-              autoCorrect="off"
-              required
-              disabled={isSubmitting}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Nhập địa chỉ Gmail của bạn..."
-              style={{ WebkitUserSelect: 'text', userSelect: 'text' }}
-              className="relative z-20 w-full h-12 rounded-2xl bg-white/5 border border-white/15 pl-11 pr-4 text-base text-white placeholder:text-base placeholder:text-white/45 focus:outline-none focus:border-emerald-accent/70 focus:bg-white/[0.08] transition-colors select-text"
-            />
+            <div className="flex-1 min-w-0 flex items-center overflow-x-auto no-scrollbar">
+              {email ? (
+                <span className="text-[15px] text-white whitespace-nowrap">
+                  {email}
+                </span>
+              ) : (
+                <span className="text-[14px] text-white/40 whitespace-nowrap">
+                  Nhập địa chỉ Gmail...
+                </span>
+              )}
+              {isEmailKeyboardOpen && !isSubmitting && (
+                <span
+                  aria-hidden="true"
+                  className="inline-block w-[2px] h-5 bg-[#10b981] ml-0.5 shrink-0 animate-pulse"
+                />
+              )}
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              {email && (
+                <button
+                  type="button"
+                  aria-label="Xóa hết"
+                  disabled={isSubmitting}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    triggerHaptic(10);
+                    clearEmail();
+                  }}
+                  className="h-7 px-2 rounded-lg bg-white/10 text-white/75 text-[11px] font-medium inline-flex items-center gap-0.5 active:scale-95 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" weight="bold" />
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  triggerHaptic(10);
+                  void pasteEmailFromClipboard();
+                }}
+                className="h-7 px-2.5 rounded-lg bg-emerald-accent/15 border border-emerald-accent/35 text-emerald-soft text-[11.5px] font-semibold inline-flex items-center gap-1 active:scale-95 cursor-pointer"
+              >
+                <ClipboardText className="w-3.5 h-3.5" weight="duotone" />
+                <span>Dán</span>
+              </button>
+            </div>
           </div>
 
           <button
-            type="submit"
+            type="button"
             disabled={isSubmitting || !email.trim()}
-            className="active:scale-95 transition-transform duration-150 ease-out google-cta-shadow min-h-[50px] w-full inline-flex items-center justify-center gap-2.5 rounded-full bg-[#10b981] text-[#052e16] px-6 py-3 text-[15px] font-semibold hover:opacity-95 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+            onClick={() => {
+              triggerHaptic(15);
+              void handleSendOtp();
+            }}
+            className="active:scale-95 transition-transform duration-150 ease-out google-cta-shadow min-h-[48px] w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#10b981] text-[#052e16] px-6 py-3 text-[15px] font-semibold hover:opacity-95 disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer"
           >
             {isSubmitting ? (
               <>
@@ -97,80 +153,93 @@ export function Ios16OtpLoginForm() {
               <span>Gửi mã xác thực</span>
             )}
           </button>
-        </form>
+
+          {isEmailKeyboardOpen && (
+            <EmailOnScreenKeyboard
+              disabled={isSubmitting}
+              onKeyPress={appendEmailChar}
+              onGmailShortcut={appendGmailDomain}
+              onBackspace={backspaceEmail}
+            />
+          )}
+        </div>
       ) : (
-        <form
-          onSubmit={(e) => {
-            triggerHaptic(15);
-            void handleVerifyOtp(e);
-          }}
-          className="flex flex-col gap-3"
-        >
+        <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between text-[12px] text-white/70 px-1">
             <span className="truncate">{email}</span>
             <button
               type="button"
               onClick={handleChangeEmail}
               disabled={isSubmitting}
-              className="text-emerald-soft font-medium shrink-0 ml-2 hover:underline cursor-pointer"
+              className="text-emerald-soft font-semibold shrink-0 ml-2 hover:underline cursor-pointer"
             >
               Đổi email
             </button>
           </div>
 
-          <div className="relative flex items-center">
-            <Key
-              className="w-5 h-5 text-emerald-soft/80 absolute left-4 z-30 pointer-events-none"
-              weight="duotone"
-              aria-hidden="true"
-            />
-            <input
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              required
-              disabled={isSubmitting}
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              placeholder="Nhập mã 6 số..."
-              style={{ WebkitUserSelect: 'text', userSelect: 'text' }}
-              className="relative z-20 w-full h-12 rounded-2xl bg-white/5 border border-white/15 pl-11 pr-4 text-base font-mono tracking-[0.35em] text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-base placeholder:text-white/45 focus:outline-none focus:border-emerald-accent/70 focus:bg-white/[0.08] transition-colors select-text"
-            />
+          <div
+            aria-label="Mã xác thực 6 chữ số"
+            className="grid grid-cols-6 gap-2"
+          >
+            {OTP_SLOTS.map((index) => {
+              const digit = otp[index] ?? '';
+              const isActiveSlot = !isSubmitting && otp.length === index;
+              return (
+                <div
+                  key={index}
+                  className={`h-12 rounded-2xl bg-[#0b1116] border flex items-center justify-center font-mono text-[22px] font-bold text-white transition-colors ${
+                    isActiveSlot
+                      ? 'border-[#10b981] shadow-[0_0_0_1px_rgba(16,185,129,0.4)]'
+                      : digit
+                        ? 'border-emerald-accent/50'
+                        : 'border-white/15'
+                  }`}
+                >
+                  {digit ||
+                    (isActiveSlot ? (
+                      <span
+                        aria-hidden="true"
+                        className="w-[2px] h-6 bg-[#10b981] animate-pulse"
+                      />
+                    ) : null)}
+                </div>
+              );
+            })}
           </div>
 
-          <button
-            type="submit"
-            disabled={isSubmitting || otp.length !== 6}
-            className="active:scale-95 transition-transform duration-150 ease-out google-cta-shadow min-h-[50px] w-full inline-flex items-center justify-center gap-2.5 rounded-full bg-[#10b981] text-[#052e16] px-6 py-3 text-[15px] font-semibold hover:opacity-95 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
-          >
+          <div className="flex items-center justify-between px-1 min-h-[28px]">
             {isSubmitting ? (
-              <>
+              <div className="inline-flex items-center gap-2 text-[12.5px] font-medium text-emerald-soft mx-auto">
                 <Spinner size="sm" />
-                <span>Đang xác thực...</span>
-              </>
+                <span>Đang xác thực mã OTP...</span>
+              </div>
             ) : (
-              <span>Xác nhận &amp; Vào ứng dụng</span>
+              <button
+                type="button"
+                disabled={resendSeconds > 0}
+                onClick={() => {
+                  triggerHaptic(10);
+                  void handleResendOtp();
+                }}
+                className="inline-flex items-center justify-center gap-1.5 text-[12.5px] font-medium text-emerald-soft disabled:text-white/45 disabled:cursor-not-allowed cursor-pointer mx-auto"
+              >
+                <ArrowClockwise className="w-3.5 h-3.5" weight="bold" />
+                <span>
+                  {resendSeconds > 0
+                    ? `Gửi lại mã sau ${resendSeconds}s`
+                    : 'Gửi lại mã xác thực'}
+                </span>
+              </button>
             )}
-          </button>
+          </div>
 
-          <button
-            type="button"
-            disabled={resendSeconds > 0 || isSubmitting}
-            onClick={() => {
-              triggerHaptic(10);
-              void handleResendOtp();
-            }}
-            className="inline-flex items-center justify-center gap-1.5 text-[12.5px] font-medium text-emerald-soft disabled:text-white/45 disabled:cursor-not-allowed cursor-pointer py-1"
-          >
-            <ArrowClockwise className="w-3.5 h-3.5" weight="bold" />
-            <span>
-              {resendSeconds > 0
-                ? `Gửi lại mã sau ${resendSeconds}s`
-                : 'Gửi lại mã xác thực'}
-            </span>
-          </button>
-        </form>
+          <OtpNumericKeyboard
+            disabled={isSubmitting}
+            onDigitPress={appendOtpDigit}
+            onBackspace={backspaceOtp}
+            onClearAll={clearOtp}
+          />
+        </div>
       )}
     </div>
   );

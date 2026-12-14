@@ -81,60 +81,89 @@ export function LoginPage() {
         aria-hidden="true"
       />
 
-      <main className="relative z-10 flex-1 w-full max-w-md mx-auto flex flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top,0px)+16px)] pb-[calc(env(safe-area-inset-bottom,0px)+24px)] gap-5">
-        <div className="flex flex-col gap-5 my-auto">
-          <section className="flex flex-col items-center text-center gap-2.5">
+      <main className="relative z-10 flex-1 w-full max-w-md mx-auto flex flex-col justify-between px-5 pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-[calc(env(safe-area-inset-bottom,0px)+16px)] gap-4">
+        <div
+          className={`flex flex-col ${
+            useIos16OtpFlow ? 'gap-2 my-auto' : 'gap-5 my-auto'
+          }`}
+        >
+          <section className="flex flex-col items-center text-center gap-2">
             <div className="animate-mascot-pop">
               <WalkMascot
                 mood="welcome"
-                size={96}
-                speechBubble="Chào bạn! Cùng Walky giữ lửa chạy bộ mỗi ngày nhé!"
+                size={useIos16OtpFlow ? 68 : 96}
+                speechBubble={
+                  useIos16OtpFlow
+                    ? 'Nhập Gmail bên dưới để nhận mã OTP nhé!'
+                    : 'Chào bạn! Cùng Walky giữ lửa chạy bộ mỗi ngày nhé!'
+                }
               />
             </div>
 
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-accent/15 border border-emerald-accent/35 text-[11px] font-semibold tracking-wide text-emerald-soft">
-              AI Treadmill &amp; Calorie Tracker
-            </span>
+            {!useIos16OtpFlow && (
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-accent/15 border border-emerald-accent/35 text-[11px] font-semibold tracking-wide text-emerald-soft">
+                AI Treadmill &amp; Calorie Tracker
+              </span>
+            )}
 
             <div className="flex flex-col items-center gap-1">
-              <h1 className="text-[30px] leading-9 font-bold tracking-tight text-white">
+              <h1
+                className={`font-bold tracking-tight text-white ${
+                  useIos16OtpFlow
+                    ? 'text-[24px] leading-7'
+                    : 'text-[30px] leading-9'
+                }`}
+              >
                 WalkScan
               </h1>
-              <p className="text-[13px] leading-relaxed text-white/75 max-w-[320px]">
-                Chụp ảnh màn hình máy chạy bộ sau buổi tập — AI tự động trích
-                xuất Calo, quãng đường, thời gian và lưu lịch sử lên Google
-                Drive.
-              </p>
+              {!useIos16OtpFlow && (
+                <p className="text-[13px] leading-relaxed text-white/75 max-w-[320px]">
+                  Chụp ảnh màn hình máy chạy bộ sau buổi tập — AI tự động trích
+                  xuất Calo, quãng đường, thời gian và lưu lịch sử lên Google
+                  Drive.
+                </p>
+              )}
             </div>
           </section>
 
-          <section aria-label="Tính năng chính">
-            <ul className="glass-card w-full rounded-[24px] overflow-hidden divide-y divide-white/10 shadow-2xl shadow-black/40">
-              {LOGIN_FEATURES.map(
-                ({ icon: Icon, title, description, badgeClass, iconClass }) => (
-                  <li key={title} className="flex items-start gap-3.5 px-4 py-3">
-                    <div
-                      className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${badgeClass}`}
+          {!useIos16OtpFlow && (
+            <section aria-label="Tính năng chính">
+              <ul className="glass-card w-full rounded-[24px] overflow-hidden divide-y divide-white/10 shadow-2xl shadow-black/40">
+                {LOGIN_FEATURES.map(
+                  ({
+                    icon: Icon,
+                    title,
+                    description,
+                    badgeClass,
+                    iconClass,
+                  }) => (
+                    <li
+                      key={title}
+                      className="flex items-start gap-3.5 px-4 py-3"
                     >
-                      <Icon
-                        className={`w-5 h-5 ${iconClass}`}
-                        weight="duotone"
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-0.5 min-w-0">
-                      <h2 className="text-[14px] font-semibold text-white leading-snug">
-                        {title}
-                      </h2>
-                      <p className="text-[12px] leading-snug text-white/70">
-                        {description}
-                      </p>
-                    </div>
-                  </li>
-                )
-              )}
-            </ul>
-          </section>
+                      <div
+                        className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${badgeClass}`}
+                      >
+                        <Icon
+                          className={`w-5 h-5 ${iconClass}`}
+                          weight="duotone"
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-0.5 min-w-0">
+                        <h2 className="text-[14px] font-semibold text-white leading-snug">
+                          {title}
+                        </h2>
+                        <p className="text-[12px] leading-snug text-white/70">
+                          {description}
+                        </p>
+                      </div>
+                    </li>
+                  )
+                )}
+              </ul>
+            </section>
+          )}
         </div>
 
         <div className="flex flex-col items-center gap-3 shrink-0">
