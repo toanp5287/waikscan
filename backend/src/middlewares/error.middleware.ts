@@ -6,6 +6,7 @@ import { AppError } from '../utils/appError';
 interface ErrorResponse {
   success: false;
   message: string;
+  code?: string;
 }
 
 export function errorMiddleware(
@@ -18,6 +19,7 @@ export function errorMiddleware(
     res.status(err.statusCode).json({
       success: false,
       message: err.message,
+      ...(err.code ? { code: err.code } : {}),
     });
     return;
   }
@@ -36,7 +38,7 @@ export function errorMiddleware(
     if (err.code === 'LIMIT_FILE_SIZE') {
       res.status(400).json({
         success: false,
-        message: 'Ảnh tải lên vượt quá dung lượng tối đa 5MB.',
+        message: 'Ảnh tải lên vượt quá dung lượng tối đa 15MB.',
       });
       return;
     }

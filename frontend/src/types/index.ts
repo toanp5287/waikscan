@@ -128,6 +128,8 @@ export interface SquadMemberProgress {
   avatarUrl: string | null;
   lastScanDate: string | null;
   scannedToday: boolean;
+  hasScannedToday?: boolean;
+  personalStreak?: number;
   isOwner: boolean;
   joinedAt: string;
 }

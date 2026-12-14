@@ -42,6 +42,7 @@ export const scanApi = {
       '/scans/upload-original',
       formData,
       {
+        timeout: 60000,
         headers: {
           'Content-Type': 'multipart/form-data',
         },

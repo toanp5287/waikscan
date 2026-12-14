@@ -11,8 +11,10 @@ model User {
   googleId      String        @unique @map("google_id")
   email         String        @unique
   name          String
-  avatarUrl     String?       @map("avatar_url")
-  driveFolderId String?       @map("drive_folder_id")
+  avatarUrl          String?       @map("avatar_url")
+  driveFolderId      String?       @map("drive_folder_id")
+  googleAccessToken  String?       @map("google_access_token")
+  googleRefreshToken String?       @map("google_refresh_token")
 
   // Chuỗi cá nhân
   currentStreak Int           @default(0) @map("current_streak")

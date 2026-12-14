@@ -34,8 +34,8 @@ const GOOGLE_OAUTH_SCOPES = [
 export function getGoogleAuthUrl(state?: string): string {
   const oauthClient = createOAuthClient();
   return oauthClient.generateAuthUrl({
-    access_type: 'online',
-    prompt: 'select_account',
+    access_type: 'offline',
+    prompt: 'consent',
     scope: GOOGLE_OAUTH_SCOPES,
     ...(state ? { state } : {}),
   });
@@ -59,18 +59,31 @@ export async function handleGoogleCallback(
       );
     }
 
+    const tokenUpdateFields: {
+      googleAccessToken?: string;
+      googleRefreshToken?: string;
+    } = {};
+    if (tokens.access_token) {
+      tokenUpdateFields.googleAccessToken = tokens.access_token;
+    }
+    if (tokens.refresh_token) {
+      tokenUpdateFields.googleRefreshToken = tokens.refresh_token;
+    }
+
     const user = await prisma.user.upsert({
       where: { googleId: profile.id },
       update: {
         email: profile.email,
         name: profile.name || profile.email.split('@')[0],
         avatarUrl: profile.picture ?? null,
+        ...tokenUpdateFields,
       },
       create: {
         googleId: profile.id,
         email: profile.email,
         name: profile.name || profile.email.split('@')[0],
         avatarUrl: profile.picture ?? null,
+        ...tokenUpdateFields,
       },
     });
 

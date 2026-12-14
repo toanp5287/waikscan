@@ -9,7 +9,11 @@ import {
   invalidateUserCache,
   setCache,
 } from '../utils/cache.util';
-import { getVietnamDateString, getVietnamDayRange } from '../utils/date.util';
+import {
+  getVietnamDateString,
+  getVietnamDayRange,
+  getYesterdayVietnamDateString,
+} from '../utils/date.util';
 import {
   computeStreakState,
   StreakStatus,
@@ -42,6 +46,8 @@ export interface SquadMemberProgress {
   avatarUrl: string | null;
   lastScanDate: string | null;
   scannedToday: boolean;
+  hasScannedToday: boolean;
+  personalStreak: number;
   isOwner: boolean;
   joinedAt: Date;
 }
@@ -117,7 +123,103 @@ interface RawSquadWithMembers {
   }>;
 }
 
-function formatSquadDetail(squad: RawSquadWithMembers): SquadDetailDTO {
+interface MemberPersonalStreakStat {
+  hasScannedToday: boolean;
+  personalStreak: number;
+}
+
+function shiftVietnamDate(dateKey: string, deltaDays: number): string {
+  const base = new Date(`${dateKey}T12:00:00.000+07:00`);
+  return getVietnamDateString(
+    new Date(base.getTime() + deltaDays * 24 * 60 * 60 * 1000)
+  );
+}
+
+async function computeMembersPersonalStreaks(
+  userIds: string[]
+): Promise<Map<string, MemberPersonalStreakStat>> {
+  const uniqueIds = Array.from(new Set(userIds));
+  const statsMap = new Map<string, MemberPersonalStreakStat>();
+
+  if (uniqueIds.length === 0) {
+    return statsMap;
+  }
+
+  const now = new Date();
+  const today = getVietnamDateString(now);
+  const yesterday = getYesterdayVietnamDateString();
+  const todayRange = getVietnamDayRange(today);
+
+  const scans = await prisma.scanRecord.findMany({
+    where: {
+      userId: { in: uniqueIds },
+      calories: { gt: 0 },
+    },
+    select: {
+      userId: true,
+      scanDate: true,
+      scannedAt: true,
+    },
+    orderBy: { scannedAt: 'desc' },
+  });
+
+  const datesByUser = new Map<string, Set<string>>();
+  const scannedTodayUsers = new Set<string>();
+
+  for (const scan of scans) {
+    const dateKey = scan.scanDate || getVietnamDateString(scan.scannedAt);
+    let userDates = datesByUser.get(scan.userId);
+    if (!userDates) {
+      userDates = new Set<string>();
+      datesByUser.set(scan.userId, userDates);
+    }
+    userDates.add(dateKey);
+
+    if (
+      dateKey === today ||
+      (todayRange &&
+        scan.scannedAt >= todayRange.start &&
+        scan.scannedAt <= now)
+    ) {
+      scannedTodayUsers.add(scan.userId);
+    }
+  }
+
+  for (const uid of uniqueIds) {
+    const userDates = datesByUser.get(uid);
+    const hasScannedToday = scannedTodayUsers.has(uid);
+
+    if (!userDates || userDates.size === 0) {
+      statsMap.set(uid, { hasScannedToday: false, personalStreak: 0 });
+      continue;
+    }
+
+    let cursor: string | null = null;
+    if (hasScannedToday || userDates.has(today)) {
+      cursor = today;
+    } else if (userDates.has(yesterday)) {
+      cursor = yesterday;
+    }
+
+    let streak = 0;
+    while (cursor && userDates.has(cursor)) {
+      streak += 1;
+      cursor = shiftVietnamDate(cursor, -1);
+    }
+
+    statsMap.set(uid, {
+      hasScannedToday,
+      personalStreak: streak,
+    });
+  }
+
+  return statsMap;
+}
+
+function formatSquadDetail(
+  squad: RawSquadWithMembers,
+  personalStatsMap?: Map<string, MemberPersonalStreakStat>
+): SquadDetailDTO {
   const today = getVietnamDateString();
   const streakInfo = computeStreakState(
     squad.currentStreak,
@@ -125,20 +227,30 @@ function formatSquadDetail(squad: RawSquadWithMembers): SquadDetailDTO {
     squad.lastCompletedDate
   );
 
-  const members: SquadMemberProgress[] = squad.members.map((member) => ({
-    id: member.id,
-    squadId: member.squadId,
-    userId: member.user.id,
-    name: member.user.name,
-    email: member.user.email,
-    avatarUrl: member.user.avatarUrl,
-    lastScanDate: member.lastScanDate,
-    scannedToday: member.lastScanDate === today,
-    isOwner: member.userId === squad.ownerId,
-    joinedAt: member.joinedAt,
-  }));
+  const members: SquadMemberProgress[] = squad.members.map((member) => {
+    const stat = personalStatsMap?.get(member.user.id);
+    const hasScannedToday = stat
+      ? stat.hasScannedToday
+      : member.lastScanDate === today;
+    const personalStreak = stat ? stat.personalStreak : 0;
 
-  const completedTodayCount = members.filter((m) => m.scannedToday).length;
+    return {
+      id: member.id,
+      squadId: member.squadId,
+      userId: member.user.id,
+      name: member.user.name,
+      email: member.user.email,
+      avatarUrl: member.user.avatarUrl,
+      lastScanDate: member.lastScanDate,
+      scannedToday: hasScannedToday,
+      hasScannedToday,
+      personalStreak,
+      isOwner: member.userId === squad.ownerId,
+      joinedAt: member.joinedAt,
+    };
+  });
+
+  const completedTodayCount = members.filter((m) => m.hasScannedToday).length;
 
   return {
     id: squad.id,
@@ -227,7 +339,10 @@ export async function createSquad(
     include: SQUAD_MEMBERS_INCLUDE,
   });
 
-  const formatted = formatSquadDetail(created);
+  const personalStatsMap = await computeMembersPersonalStreaks(
+    created.members.map((m) => m.userId)
+  );
+  const formatted = formatSquadDetail(created, personalStatsMap);
   invalidateUserCache(userId);
   invalidateSquadCache(created.id);
   return formatted;
@@ -239,7 +354,7 @@ export async function joinSquadByCode(
 ): Promise<SquadDetailDTO> {
   const normalizedCode = inviteCode.trim().toUpperCase();
 
-  const { formatted, joinedUserName } = await prisma.$transaction(async (tx) => {
+  const { updatedSquad, joinedUserName } = await prisma.$transaction(async (tx) => {
     const [user, currentSquadCount, squad] = await Promise.all([
       tx.user.findUnique({
         where: { id: userId },
@@ -297,13 +412,17 @@ export async function joinSquadByCode(
       include: SQUAD_MEMBERS_INCLUDE,
     });
 
-    const detail = formatSquadDetail(updatedSquad);
     invalidateSquadCache(updatedSquad.id);
     for (const member of updatedSquad.members) {
       invalidateUserCache(member.userId);
     }
-    return { formatted: detail, joinedUserName: user.name };
+    return { updatedSquad, joinedUserName: user.name };
   });
+
+  const personalStatsMap = await computeMembersPersonalStreaks(
+    updatedSquad.members.map((m) => m.userId)
+  );
+  const formatted = formatSquadDetail(updatedSquad, personalStatsMap);
 
   // Gửi Web Push chạy nền cho các thành viên hiện tại, không chặn response API
   void sendPushToGroupMembers({
@@ -335,7 +454,12 @@ export async function getUserSquads(userId: string): Promise<SquadDetailDTO[]> {
     include: SQUAD_MEMBERS_INCLUDE,
   });
 
-  const formatted = squads.map(formatSquadDetail);
+  const allMemberIds = squads.flatMap((s) => s.members.map((m) => m.userId));
+  const personalStatsMap = await computeMembersPersonalStreaks(allMemberIds);
+
+  const formatted = squads.map((squad) =>
+    formatSquadDetail(squad, personalStatsMap)
+  );
   setCache(cacheKey, formatted);
   return formatted;
 }

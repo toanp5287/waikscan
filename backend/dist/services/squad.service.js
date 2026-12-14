@@ -42,22 +42,100 @@ async function generateUniqueInviteCode() {
     }
     throw new appError_1.AppError('Không thể tạo mã mời nhóm lúc này. Vui lòng thử lại.', 500);
 }
-function formatSquadDetail(squad) {
+function shiftVietnamDate(dateKey, deltaDays) {
+    const base = new Date(`${dateKey}T12:00:00.000+07:00`);
+    return (0, date_util_1.getVietnamDateString)(new Date(base.getTime() + deltaDays * 24 * 60 * 60 * 1000));
+}
+async function computeMembersPersonalStreaks(userIds) {
+    const uniqueIds = Array.from(new Set(userIds));
+    const statsMap = new Map();
+    if (uniqueIds.length === 0) {
+        return statsMap;
+    }
+    const now = new Date();
+    const today = (0, date_util_1.getVietnamDateString)(now);
+    const yesterday = (0, date_util_1.getYesterdayVietnamDateString)();
+    const todayRange = (0, date_util_1.getVietnamDayRange)(today);
+    const scans = await prisma_1.prisma.scanRecord.findMany({
+        where: {
+            userId: { in: uniqueIds },
+            calories: { gt: 0 },
+        },
+        select: {
+            userId: true,
+            scanDate: true,
+            scannedAt: true,
+        },
+        orderBy: { scannedAt: 'desc' },
+    });
+    const datesByUser = new Map();
+    const scannedTodayUsers = new Set();
+    for (const scan of scans) {
+        const dateKey = scan.scanDate || (0, date_util_1.getVietnamDateString)(scan.scannedAt);
+        let userDates = datesByUser.get(scan.userId);
+        if (!userDates) {
+            userDates = new Set();
+            datesByUser.set(scan.userId, userDates);
+        }
+        userDates.add(dateKey);
+        if (dateKey === today ||
+            (todayRange &&
+                scan.scannedAt >= todayRange.start &&
+                scan.scannedAt <= now)) {
+            scannedTodayUsers.add(scan.userId);
+        }
+    }
+    for (const uid of uniqueIds) {
+        const userDates = datesByUser.get(uid);
+        const hasScannedToday = scannedTodayUsers.has(uid);
+        if (!userDates || userDates.size === 0) {
+            statsMap.set(uid, { hasScannedToday: false, personalStreak: 0 });
+            continue;
+        }
+        let cursor = null;
+        if (hasScannedToday || userDates.has(today)) {
+            cursor = today;
+        }
+        else if (userDates.has(yesterday)) {
+            cursor = yesterday;
+        }
+        let streak = 0;
+        while (cursor && userDates.has(cursor)) {
+            streak += 1;
+            cursor = shiftVietnamDate(cursor, -1);
+        }
+        statsMap.set(uid, {
+            hasScannedToday,
+            personalStreak: streak,
+        });
+    }
+    return statsMap;
+}
+function formatSquadDetail(squad, personalStatsMap) {
     const today = (0, date_util_1.getVietnamDateString)();
     const streakInfo = (0, streak_service_1.computeStreakState)(squad.currentStreak, squad.longestStreak, squad.lastCompletedDate);
-    const members = squad.members.map((member) => ({
-        id: member.id,
-        squadId: member.squadId,
-        userId: member.user.id,
-        name: member.user.name,
-        email: member.user.email,
-        avatarUrl: member.user.avatarUrl,
-        lastScanDate: member.lastScanDate,
-        scannedToday: member.lastScanDate === today,
-        isOwner: member.userId === squad.ownerId,
-        joinedAt: member.joinedAt,
-    }));
-    const completedTodayCount = members.filter((m) => m.scannedToday).length;
+    const members = squad.members.map((member) => {
+        const stat = personalStatsMap?.get(member.user.id);
+        const hasScannedToday = stat
+            ? stat.hasScannedToday
+            : member.lastScanDate === today;
+        const personalStreak = stat ? stat.personalStreak : 0;
+        return {
+            id: member.id,
+            squadId: member.squadId,
+            userId: member.user.id,
+            name: member.user.name,
+            email: member.user.email,
+            avatarUrl: member.user.avatarUrl,
+            lastScanDate: member.lastScanDate,
+            scannedToday: hasScannedToday,
+            hasScannedToday,
+            personalStreak,
+            isOwner: member.userId === squad.ownerId,
+            joinedAt: member.joinedAt,
+        };
+    });
+    const completedTodayCount = members.filter((m) => m.hasScannedToday).length;
     return {
         id: squad.id,
         name: squad.name,
@@ -128,14 +206,15 @@ async function createSquad(userId, input) {
         },
         include: SQUAD_MEMBERS_INCLUDE,
     });
-    const formatted = formatSquadDetail(created);
+    const personalStatsMap = await computeMembersPersonalStreaks(created.members.map((m) => m.userId));
+    const formatted = formatSquadDetail(created, personalStatsMap);
     (0, cache_util_1.invalidateUserCache)(userId);
     (0, cache_util_1.invalidateSquadCache)(created.id);
     return formatted;
 }
 async function joinSquadByCode(userId, inviteCode) {
     const normalizedCode = inviteCode.trim().toUpperCase();
-    const { formatted, joinedUserName } = await prisma_1.prisma.$transaction(async (tx) => {
+    const { updatedSquad, joinedUserName } = await prisma_1.prisma.$transaction(async (tx) => {
         const [user, currentSquadCount, squad] = await Promise.all([
             tx.user.findUnique({
                 where: { id: userId },
@@ -181,13 +260,14 @@ async function joinSquadByCode(userId, inviteCode) {
             where: { id: squad.id },
             include: SQUAD_MEMBERS_INCLUDE,
         });
-        const detail = formatSquadDetail(updatedSquad);
         (0, cache_util_1.invalidateSquadCache)(updatedSquad.id);
         for (const member of updatedSquad.members) {
             (0, cache_util_1.invalidateUserCache)(member.userId);
         }
-        return { formatted: detail, joinedUserName: user.name };
+        return { updatedSquad, joinedUserName: user.name };
     });
+    const personalStatsMap = await computeMembersPersonalStreaks(updatedSquad.members.map((m) => m.userId));
+    const formatted = formatSquadDetail(updatedSquad, personalStatsMap);
     // Gửi Web Push chạy nền cho các thành viên hiện tại, không chặn response API
     void (0, notification_service_1.sendPushToGroupMembers)({
         groupId: formatted.id,
@@ -214,7 +294,9 @@ async function getUserSquads(userId) {
         orderBy: { createdAt: 'desc' },
         include: SQUAD_MEMBERS_INCLUDE,
     });
-    const formatted = squads.map(formatSquadDetail);
+    const allMemberIds = squads.flatMap((s) => s.members.map((m) => m.userId));
+    const personalStatsMap = await computeMembersPersonalStreaks(allMemberIds);
+    const formatted = squads.map((squad) => formatSquadDetail(squad, personalStatsMap));
     (0, cache_util_1.setCache)(cacheKey, formatted);
     return formatted;
 }

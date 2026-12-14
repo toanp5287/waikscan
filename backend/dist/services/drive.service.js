@@ -13,6 +13,7 @@ const MIME_TO_EXT = {
     'image/png': 'png',
     'image/webp': 'webp',
     'image/heic': 'heic',
+    'image/heif': 'heif',
 };
 function sanitizeFolderName(raw) {
     return raw.replace(/[^a-zA-Z0-9._@-]/g, '_');
@@ -24,9 +25,35 @@ function extractDriveErrorDetail(error) {
             return response.data;
         }
     }
-    return error;
+    return error instanceof Error ? error.message : error;
 }
-async function ensureUserDriveFolder(userId) {
+function extractDriveStatusCode(error) {
+    if (typeof error === 'object' && error !== null) {
+        if ('code' in error &&
+            typeof error.code === 'number') {
+            return error.code;
+        }
+        if ('response' in error) {
+            const status = error.response
+                ?.status;
+            if (typeof status === 'number') {
+                return status;
+            }
+        }
+    }
+    return null;
+}
+function isInvalidGrantError(error) {
+    const detail = extractDriveErrorDetail(error);
+    const serialized = typeof detail === 'string'
+        ? detail
+        : JSON.stringify(detail ?? '').toLowerCase();
+    const message = error instanceof Error ? error.message.toLowerCase() : '';
+    return (serialized.toLowerCase().includes('invalid_grant') ||
+        message.includes('invalid_grant') ||
+        serialized.toLowerCase().includes('token has been expired or revoked'));
+}
+async function ensureUserDriveFolder(userId, forceRefresh = false) {
     const user = await prisma_1.prisma.user.findUnique({
         where: { id: userId },
         select: {
@@ -38,7 +65,7 @@ async function ensureUserDriveFolder(userId) {
     if (!user) {
         throw new appError_1.AppError('Không tìm thấy thông tin người dùng.', 404);
     }
-    if (user.driveFolderId) {
+    if (user.driveFolderId && !forceRefresh) {
         return user.driveFolderId;
     }
     const folderName = sanitizeFolderName(`${user.email}_${user.id}`);
@@ -52,6 +79,8 @@ async function ensureUserDriveFolder(userId) {
         fields: 'files(id, name)',
         spaces: 'drive',
         pageSize: 1,
+        supportsAllDrives: true,
+        includeItemsFromAllDrives: true,
     });
     let folderId = searchRes.data.files?.[0]?.id ?? null;
     if (!folderId) {
@@ -62,6 +91,7 @@ async function ensureUserDriveFolder(userId) {
                 parents: [env_1.env.GOOGLE_DRIVE_ROOT_FOLDER_ID],
             },
             fields: 'id',
+            supportsAllDrives: true,
         });
         folderId = created.data.id ?? null;
     }
@@ -74,45 +104,69 @@ async function ensureUserDriveFolder(userId) {
     });
     return folderId;
 }
-async function uploadScanImageToDrive(userId, buffer, mimeType) {
+async function createFileInDriveFolder(folderId, fileName, buffer, mimeType) {
+    const createdFile = await google_1.driveClient.files.create({
+        requestBody: {
+            name: fileName,
+            parents: [folderId],
+        },
+        media: {
+            mimeType,
+            body: stream_1.Readable.from(buffer),
+        },
+        fields: 'id, webViewLink, thumbnailLink',
+        supportsAllDrives: true,
+    });
+    const fileId = createdFile.data.id;
+    if (!fileId) {
+        throw new Error('Google Drive không trả về file ID.');
+    }
     try {
-        const folderId = await ensureUserDriveFolder(userId);
-        const ext = MIME_TO_EXT[mimeType] ?? 'jpg';
-        const fileName = `walkscan_${Date.now()}.${ext}`;
-        const createdFile = await google_1.driveClient.files.create({
-            requestBody: {
-                name: fileName,
-                parents: [folderId],
-            },
-            media: {
-                mimeType,
-                body: stream_1.Readable.from(buffer),
-            },
-            fields: 'id, webViewLink, thumbnailLink',
-        });
-        const fileId = createdFile.data.id;
-        if (!fileId) {
-            throw new Error('Google Drive không trả về file ID.');
-        }
         await google_1.driveClient.permissions.create({
             fileId,
             requestBody: {
                 role: 'reader',
                 type: 'anyone',
             },
+            supportsAllDrives: true,
         });
-        const driveFileUrl = createdFile.data.webViewLink ||
-            `https://drive.google.com/file/d/${fileId}/view`;
-        const thumbnailUrl = createdFile.data.thumbnailLink ||
-            `https://drive.google.com/thumbnail?id=${fileId}&sz=w800`;
-        return {
-            driveFileId: fileId,
-            driveFileUrl,
-            thumbnailUrl,
-        };
+    }
+    catch (permError) {
+        console.warn('[Google Drive Permission Warning]:', extractDriveErrorDetail(permError));
+    }
+    const driveFileUrl = createdFile.data.webViewLink ||
+        `https://drive.google.com/file/d/${fileId}/view`;
+    const thumbnailUrl = createdFile.data.thumbnailLink ||
+        `https://drive.google.com/thumbnail?id=${fileId}&sz=w800`;
+    return {
+        driveFileId: fileId,
+        driveFileUrl,
+        thumbnailUrl,
+    };
+}
+async function uploadScanImageToDrive(userId, buffer, mimeType) {
+    const ext = MIME_TO_EXT[mimeType] ?? 'jpg';
+    const fileName = `walkscan_${Date.now()}.${ext}`;
+    try {
+        const folderId = await ensureUserDriveFolder(userId);
+        try {
+            return await createFileInDriveFolder(folderId, fileName, buffer, mimeType);
+        }
+        catch (uploadError) {
+            // Nếu thư mục đã lưu trong DB bị xóa hoặc không còn tồn tại (404), tự tạo lại thư mục và thử upload lại 1 lần
+            if (extractDriveStatusCode(uploadError) === 404) {
+                console.warn('[Google Drive] Thư mục cũ không tồn tại (404), đang tạo lại thư mục cho user:', userId);
+                const refreshedFolderId = await ensureUserDriveFolder(userId, true);
+                return await createFileInDriveFolder(refreshedFolderId, fileName, buffer, mimeType);
+            }
+            throw uploadError;
+        }
     }
     catch (error) {
         console.error('[Google Drive Upload Error]:', extractDriveErrorDetail(error));
+        if (isInvalidGrantError(error)) {
+            throw new appError_1.AppError('Phiên kết nối Google Drive đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại Google hoặc cấp mới Google Drive token.', 502, 'DRIVE_AUTH_EXPIRED');
+        }
         if (error instanceof appError_1.AppError) {
             throw error;
         }
@@ -120,10 +174,18 @@ async function uploadScanImageToDrive(userId, buffer, mimeType) {
     }
 }
 async function deleteScanImageFromDrive(driveFileId) {
+    if (!driveFileId)
+        return;
     try {
-        await google_1.driveClient.files.delete({ fileId: driveFileId });
+        await google_1.driveClient.files.delete({
+            fileId: driveFileId,
+            supportsAllDrives: true,
+        });
     }
     catch (error) {
-        console.error('[Google Drive Delete Error]', { driveFileId, error });
+        console.error('[Google Drive Delete Error]', {
+            driveFileId,
+            detail: extractDriveErrorDetail(error),
+        });
     }
 }

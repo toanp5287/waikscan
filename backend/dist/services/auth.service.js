@@ -20,8 +20,8 @@ const GOOGLE_OAUTH_SCOPES = [
 function getGoogleAuthUrl(state) {
     const oauthClient = (0, google_1.createOAuthClient)();
     return oauthClient.generateAuthUrl({
-        access_type: 'online',
-        prompt: 'select_account',
+        access_type: 'offline',
+        prompt: 'consent',
         scope: GOOGLE_OAUTH_SCOPES,
         ...(state ? { state } : {}),
     });
@@ -36,18 +36,27 @@ async function handleGoogleCallback(code) {
         if (!profile.id || !profile.email) {
             throw new appError_1.AppError('Không lấy được thông tin tài khoản Google hợp lệ.', 400);
         }
+        const tokenUpdateFields = {};
+        if (tokens.access_token) {
+            tokenUpdateFields.googleAccessToken = tokens.access_token;
+        }
+        if (tokens.refresh_token) {
+            tokenUpdateFields.googleRefreshToken = tokens.refresh_token;
+        }
         const user = await prisma_1.prisma.user.upsert({
             where: { googleId: profile.id },
             update: {
                 email: profile.email,
                 name: profile.name || profile.email.split('@')[0],
                 avatarUrl: profile.picture ?? null,
+                ...tokenUpdateFields,
             },
             create: {
                 googleId: profile.id,
                 email: profile.email,
                 name: profile.name || profile.email.split('@')[0],
                 avatarUrl: profile.picture ?? null,
+                ...tokenUpdateFields,
             },
         });
         const token = jsonwebtoken_1.default.sign({ userId: user.id }, env_1.env.JWT_SECRET, {

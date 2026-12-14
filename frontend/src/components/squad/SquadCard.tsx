@@ -37,7 +37,7 @@ export function SquadCard({
           onOpenDetail(squad.id);
         }
       }}
-      className="glass-card rounded-[24px] p-4 flex flex-col gap-3.5 transition-colors hover:bg-white/[0.08] cursor-pointer"
+      className="active:scale-95 transition-transform duration-150 ease-out glass-card rounded-[24px] p-4 flex flex-col gap-3.5 hover:bg-white/[0.08] cursor-pointer"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-1 min-w-0">

@@ -21,37 +21,58 @@ export function useScanUpload() {
   );
   const [driveUploadStatus, setDriveUploadStatus] =
     useState<OriginalDriveUploadStatus>('idle');
+  const [driveUploadError, setDriveUploadError] = useState<string | null>(null);
   const activeScanIdRef = useRef<string | null>(null);
+  const pendingOriginalRef = useRef<{
+    scanId: string;
+    originalFile: File;
+  } | null>(null);
 
   const uploadOriginalInBackground = useCallback(
-    (scanId: string, originalFile: File) => {
+    async (scanId: string, originalFile: File) => {
       activeScanIdRef.current = scanId;
+      pendingOriginalRef.current = { scanId, originalFile };
       setDriveUploadStatus('uploading');
+      setDriveUploadError(null);
 
-      void scanApi
-        .uploadOriginalImage(scanId, originalFile)
-        .then((updatedScan) => {
-          if (activeScanIdRef.current === scanId) {
-            setLatestResult((prev) =>
-              prev && prev.scan.id === scanId
-                ? { ...prev, scan: updatedScan }
-                : prev
-            );
-            setDriveUploadStatus('saved');
-          }
-          void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.SCANS });
-          void queryClient.invalidateQueries({
-            queryKey: QUERY_KEYS.SQUAD_FEED,
-          });
-        })
-        .catch(() => {
-          if (activeScanIdRef.current === scanId) {
-            setDriveUploadStatus('error');
-          }
+      try {
+        const updatedScan = await scanApi.uploadOriginalImage(
+          scanId,
+          originalFile
+        );
+        if (activeScanIdRef.current === scanId) {
+          setLatestResult((prev) =>
+            prev && prev.scan.id === scanId
+              ? { ...prev, scan: updatedScan }
+              : prev
+          );
+          setDriveUploadStatus('saved');
+          pendingOriginalRef.current = null;
+        }
+        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.SCANS });
+        void queryClient.invalidateQueries({
+          queryKey: QUERY_KEYS.SQUAD_FEED,
         });
+      } catch (error: unknown) {
+        if (activeScanIdRef.current === scanId) {
+          setDriveUploadStatus('error');
+          setDriveUploadError(
+            extractErrorMessage(
+              error,
+              'Không thể lưu ảnh gốc lên Google Drive. Vui lòng thử lại.'
+            )
+          );
+        }
+      }
     },
     [queryClient]
   );
+
+  const retryOriginalUpload = useCallback(() => {
+    const pending = pendingOriginalRef.current;
+    if (!pending) return;
+    void uploadOriginalInBackground(pending.scanId, pending.originalFile);
+  }, [uploadOriginalInBackground]);
 
   const uploadMutation = useMutation({
     mutationFn: async (rawFile: File): Promise<DualAnalyzeOutput> => {
@@ -66,14 +87,16 @@ export function useScanUpload() {
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ME });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.SQUADS });
 
-      // Luồng B: Đẩy ảnh gốc chất lượng cao lên Google Drive chạy ngầm, không chặn UI
-      uploadOriginalInBackground(result.scan.id, originalFile);
+      // Luồng B: Đẩy ảnh gốc chất lượng cao lên Google Drive chạy nền, không chặn UI
+      void uploadOriginalInBackground(result.scan.id, originalFile);
     },
   });
 
   const uploadImage = useCallback(
     (file: File) => {
       setDriveUploadStatus('idle');
+      setDriveUploadError(null);
+      pendingOriginalRef.current = null;
       uploadMutation.mutate(file);
     },
     [uploadMutation]
@@ -81,17 +104,21 @@ export function useScanUpload() {
 
   const resetResult = useCallback(() => {
     activeScanIdRef.current = null;
+    pendingOriginalRef.current = null;
     setLatestResult(null);
     setDriveUploadStatus('idle');
+    setDriveUploadError(null);
     uploadMutation.reset();
   }, [uploadMutation]);
 
   return {
     uploadImage,
     resetResult,
+    retryOriginalUpload,
     result: latestResult,
     isScanning: uploadMutation.isPending,
     driveUploadStatus,
+    driveUploadError,
     scanError: uploadMutation.error
       ? extractErrorMessage(uploadMutation.error)
       : null,

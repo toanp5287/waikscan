@@ -15,9 +15,11 @@ export function ScanPage() {
   const {
     uploadImage,
     resetResult,
+    retryOriginalUpload,
     result,
     isScanning,
     driveUploadStatus,
+    driveUploadError,
     scanError,
   } = useScanUpload();
 
@@ -57,6 +59,22 @@ export function ScanPage() {
           <div className="rounded-2xl px-4 py-3 bg-error/15 border border-error/35 flex items-center gap-2.5 text-[13px] text-error">
             <WarningCircle className="w-4 h-4 shrink-0" weight="fill" />
             <span>{scanError}</span>
+          </div>
+        )}
+
+        {driveUploadError && (
+          <div className="rounded-2xl px-4 py-3 bg-error/15 border border-error/35 flex items-center justify-between gap-2.5 text-[13px] text-error">
+            <div className="flex items-center gap-2 min-w-0">
+              <WarningCircle className="w-4 h-4 shrink-0" weight="fill" />
+              <span className="leading-snug">{driveUploadError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={retryOriginalUpload}
+              className="active:scale-90 transition-transform duration-150 ease-out shrink-0 rounded-full px-3 py-1 bg-error/25 border border-error/45 text-[12px] font-semibold text-white cursor-pointer"
+            >
+              Thử lại
+            </button>
           </div>
         )}
 

@@ -109,13 +109,19 @@ export async function prepareDualScanImages(
   const naturalWidth = Math.max(1, image.naturalWidth || image.width);
   const naturalHeight = Math.max(1, image.naturalHeight || image.height);
 
-  // 1. Giữ nguyên ảnh gốc chất lượng cao (chỉ convert HEIC sang JPEG 0.95 nguyên kích thước)
-  const originalPromise: Promise<File> = isHeicFile(rawFile)
+  // 1. Giữ nguyên độ phân giải gốc cho Google Drive:
+  // Chuyển sang JPEG (quality 0.92) nếu là HEIC/định dạng khác hoặc ảnh > 3MB để tránh lỗi định dạng và timeout 4G
+  const needsOriginalJpegConversion =
+    isHeicFile(rawFile) ||
+    rawFile.type !== 'image/jpeg' ||
+    rawFile.size > IMAGE_CONFIG.ORIGINAL_TARGET_BYTES;
+
+  const originalPromise: Promise<File> = needsOriginalJpegConversion
     ? renderImageToJpegFile(
         image,
         naturalWidth,
         naturalHeight,
-        IMAGE_CONFIG.ORIGINAL_HEIC_QUALITY,
+        IMAGE_CONFIG.ORIGINAL_JPEG_QUALITY,
         `${baseName}.jpg`
       )
     : Promise.resolve(rawFile);
