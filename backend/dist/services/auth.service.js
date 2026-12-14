@@ -3,9 +3,10 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.signUserJwt = signUserJwt;
 exports.getGoogleAuthUrl = getGoogleAuthUrl;
 exports.handleGoogleCallback = handleGoogleCallback;
-exports.handleGoogleCredentialLogin = handleGoogleCredentialLogin;
+exports.handleGoogleGisLogin = handleGoogleGisLogin;
 exports.getCurrentUser = getCurrentUser;
 const googleapis_1 = require("googleapis");
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
@@ -14,12 +15,12 @@ const google_1 = require("../config/google");
 const prisma_1 = require("../config/prisma");
 const appError_1 = require("../utils/appError");
 const streak_service_1 = require("./streak.service");
-const JWT_EXPIRES_IN = '90d';
 const GOOGLE_OAUTH_SCOPES = [
     'https://www.googleapis.com/auth/userinfo.email',
     'https://www.googleapis.com/auth/userinfo.profile',
 ];
-function buildAuthProfile(user) {
+const JWT_EXPIRES_IN = '90d';
+function buildAuthUserProfile(user) {
     const streak = (0, streak_service_1.computeStreakState)(user.currentStreak, user.longestStreak, user.lastScanDate);
     return {
         id: user.id,
@@ -36,7 +37,7 @@ function buildAuthProfile(user) {
         streak,
     };
 }
-function issueUserJwt(userId) {
+function signUserJwt(userId) {
     return jsonwebtoken_1.default.sign({ userId }, env_1.env.JWT_SECRET, {
         expiresIn: JWT_EXPIRES_IN,
     });
@@ -50,12 +51,10 @@ function getGoogleAuthUrl(state) {
         ...(state ? { state } : {}),
     });
 }
-async function handleGoogleCallback(code, redirectUriOverride) {
+async function handleGoogleCallback(code) {
     try {
         const oauthClient = (0, google_1.createOAuthClient)();
-        const { tokens } = redirectUriOverride
-            ? await oauthClient.getToken({ code, redirect_uri: redirectUriOverride })
-            : await oauthClient.getToken(code);
+        const { tokens } = await oauthClient.getToken(code);
         oauthClient.setCredentials(tokens);
         const oauth2 = googleapis_1.google.oauth2({ version: 'v2', auth: oauthClient });
         const { data: profile } = await oauth2.userinfo.get();
@@ -85,10 +84,10 @@ async function handleGoogleCallback(code, redirectUriOverride) {
                 ...tokenUpdateFields,
             },
         });
-        const token = issueUserJwt(user.id);
+        const token = signUserJwt(user.id);
         return {
             token,
-            user: buildAuthProfile(user),
+            user: buildAuthUserProfile(user),
         };
     }
     catch (error) {
@@ -99,42 +98,66 @@ async function handleGoogleCallback(code, redirectUriOverride) {
         throw new appError_1.AppError('Đăng nhập Google thất bại. Vui lòng thử lại.', 401);
     }
 }
-async function handleGoogleCredentialLogin(idToken) {
+async function handleGoogleGisLogin(input) {
     try {
         const oauthClient = (0, google_1.createOAuthClient)();
-        const ticket = await oauthClient.verifyIdToken({
-            idToken,
-            audience: env_1.env.GOOGLE_CLIENT_ID,
-        });
-        const payload = ticket.getPayload();
-        if (!payload?.sub || !payload.email) {
-            throw new appError_1.AppError('Không xác thực được thông tin tài khoản Google.', 401);
+        let googleId;
+        let email;
+        let name;
+        let avatarUrl = null;
+        if (input.credential) {
+            const ticket = await oauthClient.verifyIdToken({
+                idToken: input.credential,
+                audience: env_1.env.GOOGLE_CLIENT_ID,
+            });
+            const payload = ticket.getPayload();
+            googleId = payload?.sub;
+            email = payload?.email;
+            name = payload?.name;
+            avatarUrl = payload?.picture ?? null;
+        }
+        else if (input.accessToken) {
+            oauthClient.setCredentials({ access_token: input.accessToken });
+            const oauth2 = googleapis_1.google.oauth2({ version: 'v2', auth: oauthClient });
+            const { data: profile } = await oauth2.userinfo.get();
+            googleId = profile.id ?? undefined;
+            email = profile.email ?? undefined;
+            name = profile.name ?? undefined;
+            avatarUrl = profile.picture ?? null;
+        }
+        else {
+            throw new appError_1.AppError('Thiếu thông tin xác thực Google.', 400);
+        }
+        if (!googleId || !email) {
+            throw new appError_1.AppError('Không lấy được thông tin tài khoản Google hợp lệ.', 400);
         }
         const user = await prisma_1.prisma.user.upsert({
-            where: { googleId: payload.sub },
+            where: { googleId },
             update: {
-                email: payload.email,
-                name: payload.name || payload.email.split('@')[0],
-                avatarUrl: payload.picture ?? null,
+                email,
+                name: name || email.split('@')[0],
+                avatarUrl,
+                ...(input.accessToken ? { googleAccessToken: input.accessToken } : {}),
             },
             create: {
-                googleId: payload.sub,
-                email: payload.email,
-                name: payload.name || payload.email.split('@')[0],
-                avatarUrl: payload.picture ?? null,
+                googleId,
+                email,
+                name: name || email.split('@')[0],
+                avatarUrl,
+                ...(input.accessToken ? { googleAccessToken: input.accessToken } : {}),
             },
         });
-        const token = issueUserJwt(user.id);
+        const token = signUserJwt(user.id);
         return {
             token,
-            user: buildAuthProfile(user),
+            user: buildAuthUserProfile(user),
         };
     }
     catch (error) {
         if (error instanceof appError_1.AppError) {
             throw error;
         }
-        console.error('[Google Credential Login Error]', error);
+        console.error('[Google GIS Login Error]', error);
         throw new appError_1.AppError('Đăng nhập Google thất bại. Vui lòng thử lại.', 401);
     }
 }

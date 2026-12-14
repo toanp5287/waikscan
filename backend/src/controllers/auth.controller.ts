@@ -1,19 +1,42 @@
 import { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env';
+import { AUTH_COOKIE_NAME } from '../middlewares/auth.middleware';
 import {
   getCurrentUser,
   getGoogleAuthUrl,
   handleGoogleCallback,
+  handleGoogleGisLogin,
+  signUserJwt,
 } from '../services/auth.service';
 import { AppError } from '../utils/appError';
 
 const MOBILE_STATE_VALUE = 'platform=mobile';
 const MOBILE_DEEP_LINK_CALLBACK = 'walkscan://auth/callback';
+const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
 
 const callbackQuerySchema = z.object({
   code: z.string().min(1, 'Thiếu mã xác thực từ Google.'),
 });
+
+const gisLoginBodySchema = z
+  .object({
+    credential: z.string().min(1).optional(),
+    accessToken: z.string().min(1).optional(),
+  })
+  .refine((data) => Boolean(data.credential || data.accessToken), {
+    message: 'Thiếu token xác thực từ Google.',
+  });
+
+function setAuthCookie(res: Response, token: string): void {
+  res.cookie(AUTH_COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+    maxAge: NINETY_DAYS_MS,
+    path: '/',
+  });
+}
 
 function buildAuthCallbackUrl(
   isMobile: boolean,
@@ -67,10 +90,48 @@ export async function googleCallback(
     const { code } = callbackQuerySchema.parse(req.query);
     const { token } = await handleGoogleCallback(code);
 
+    setAuthCookie(res, token);
     res.redirect(buildAuthCallbackUrl(isMobile, { token }));
   } catch (error: unknown) {
     next(error);
   }
+}
+
+export async function googleCredentialLogin(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const body = gisLoginBodySchema.parse(req.body ?? {});
+    const result = await handleGoogleGisLogin(body);
+
+    setAuthCookie(res, result.token);
+    res.status(200).json({
+      success: true,
+      message: 'Đăng nhập Google thành công.',
+      data: result,
+    });
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
+export function logoutHandler(
+  _req: Request,
+  res: Response
+): void {
+  res.clearCookie(AUTH_COOKIE_NAME, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+    path: '/',
+  });
+  res.status(200).json({
+    success: true,
+    message: 'Đăng xuất thành công.',
+    data: { loggedOut: true },
+  });
 }
 
 export async function getMe(
@@ -84,10 +145,16 @@ export async function getMe(
     }
 
     const user = await getCurrentUser(req.userId);
+    const sessionToken = signUserJwt(user.id);
+    setAuthCookie(res, sessionToken);
+
     res.status(200).json({
       success: true,
       message: 'Lấy thông tin tài khoản thành công.',
-      data: user,
+      data: {
+        ...user,
+        token: sessionToken,
+      },
     });
   } catch (error: unknown) {
     next(error);

@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { GoogleOAuthProvider } from '@react-oauth/google';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ScanListSkeleton } from './components/common/ScanListSkeleton';
@@ -49,8 +50,12 @@ function NativeAppBridge() {
   return null;
 }
 
+const GOOGLE_CLIENT_ID = (
+  (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || ''
+).trim();
+
 export function App() {
-  return (
+  const appTree = (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
@@ -81,6 +86,16 @@ export function App() {
       </AuthProvider>
     </QueryClientProvider>
   );
+
+  if (GOOGLE_CLIENT_ID) {
+    return (
+      <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+        {appTree}
+      </GoogleOAuthProvider>
+    );
+  }
+
+  return appTree;
 }
 
 export default App;

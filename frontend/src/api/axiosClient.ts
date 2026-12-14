@@ -6,6 +6,7 @@ import { clearStoredToken, getStoredToken } from '../utils/storage';
 export const axiosClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 45000,
+  withCredentials: true,
 });
 
 axiosClient.interceptors.request.use((config) => {

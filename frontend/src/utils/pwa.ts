@@ -44,6 +44,23 @@ export function isIosDevice(): boolean {
   );
 }
 
+export function isIosStandalonePWA(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
+  const isIos =
+    /iPad|iPhone|iPod/.test(window.navigator.userAgent) ||
+    (window.navigator.platform === 'MacIntel' &&
+      window.navigator.maxTouchPoints > 1);
+  const nav = window.navigator as NavigatorWithStandalone;
+  const isStandalone =
+    Boolean('standalone' in nav && nav.standalone) ||
+    window.matchMedia('(display-mode: standalone)').matches;
+
+  return isIos && isStandalone;
+}
+
 export function isPwaBannerDismissed(): boolean {
   try {
     return window.localStorage.getItem(PWA_DISMISSED_STORAGE_KEY) === '1';

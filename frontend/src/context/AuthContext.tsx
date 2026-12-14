@@ -1,6 +1,7 @@
 import {
   createContext,
   useCallback,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -8,7 +9,7 @@ import {
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { authApi } from '../api/auth.api';
+import { authApi, type GoogleCredentialPayload } from '../api/auth.api';
 import { QUERY_KEYS } from '../constants/config';
 import type { UserProfile } from '../types';
 import {
@@ -23,6 +24,7 @@ export interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   loginWithGoogle: () => void;
+  loginWithGoogleToken: (payload: GoogleCredentialPayload) => Promise<void>;
   completeLogin: (accessToken: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -44,11 +46,59 @@ export function AuthProvider({ children }: AuthProviderProps) {
     isError,
   } = useQuery({
     queryKey: QUERY_KEYS.ME,
-    queryFn: authApi.getMe,
+    queryFn: async () => {
+      const me = await authApi.getMe();
+      if (me.token && me.token !== getStoredToken()) {
+        setStoredToken(me.token);
+        setToken(me.token);
+      }
+      return me;
+    },
     enabled: Boolean(token),
     retry: false,
-    staleTime: 60 * 1000,
+    staleTime: 5 * 60 * 1000,
   });
+
+  // Tự động kiểm tra lại phiên đăng nhập khi người dùng quay lại app (VD: vừa đăng nhập xong bên Safari)
+  const syncSessionFromServer = useCallback(async () => {
+    const stored = getStoredToken();
+    if (stored && stored !== token) {
+      setToken(stored);
+      await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ME });
+      return;
+    }
+
+    if (!stored) {
+      try {
+        const me = await authApi.getMe();
+        if (me.token) {
+          setStoredToken(me.token);
+          setToken(me.token);
+        }
+        queryClient.setQueryData(QUERY_KEYS.ME, me);
+      } catch {
+        // Chưa có phiên đăng nhập cookie trên trình duyệt
+      }
+    }
+  }, [token, queryClient]);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void syncSessionFromServer();
+      }
+    };
+    const handleFocus = () => {
+      void syncSessionFromServer();
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [syncSessionFromServer]);
 
   const loginWithGoogle = useCallback(() => {
     if (Capacitor.isNativePlatform()) {
@@ -57,6 +107,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
     window.location.assign(authApi.getGoogleLoginUrl());
   }, []);
+
+  const loginWithGoogleToken = useCallback(
+    async (payload: GoogleCredentialPayload) => {
+      const result = await authApi.loginWithGoogleCredential(payload);
+      setStoredToken(result.token);
+      setToken(result.token);
+      queryClient.setQueryData(QUERY_KEYS.ME, result.user);
+    },
+    [queryClient]
+  );
 
   const completeLogin = useCallback(
     async (accessToken: string) => {
@@ -71,14 +131,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearStoredToken();
     setToken(null);
     queryClient.clear();
+    void authApi.logoutSession().catch(() => {
+      // Bỏ qua lỗi mạng khi xóa cookie phiên
+    });
   }, [queryClient]);
 
   const refreshUser = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ME });
   }, [queryClient]);
 
-  const user = token && !isError ? (userData ?? null) : null;
-  const isAuthenticated = Boolean(token && user);
+  const user = !isError ? (userData ?? null) : null;
+  const isAuthenticated = Boolean(user);
   const isLoading = Boolean(token) && isFetchingUser;
 
   const value = useMemo<AuthContextValue>(
@@ -88,6 +151,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       isAuthenticated,
       isLoading,
       loginWithGoogle,
+      loginWithGoogleToken,
       completeLogin,
       logout,
       refreshUser,
@@ -98,6 +162,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       isAuthenticated,
       isLoading,
       loginWithGoogle,
+      loginWithGoogleToken,
       completeLogin,
       logout,
       refreshUser,
