@@ -1,8 +1,14 @@
-import webpush from 'web-push';
+import type * as WebPushModule from 'web-push';
 import { env } from '../config/env';
 import { prisma } from '../config/prisma';
 import { AppError } from '../utils/appError';
 import { getVietnamDateString, getVietnamDayRange } from '../utils/date.util';
+
+type WebPushApi = typeof WebPushModule;
+
+interface WebPushDynamicModule extends Partial<WebPushApi> {
+  default?: WebPushApi;
+}
 
 export interface PushSubscriptionInput {
   endpoint: string;
@@ -37,26 +43,64 @@ interface StoredPushSubscription {
   auth: string;
 }
 
+let cachedWebPush: WebPushApi | null = null;
 let vapidConfigured = false;
 
-function ensureVapidConfigured(): void {
-  if (vapidConfigured) {
-    return;
+function normalizeVapidSubject(raw: string): string {
+  const cleaned = raw.trim().replace(/^["']|["']$/g, '').trim();
+  if (!cleaned) {
+    return 'mailto:admin@walkscan.app';
+  }
+  if (
+    cleaned.startsWith('mailto:') ||
+    cleaned.startsWith('https://') ||
+    cleaned.startsWith('http://')
+  ) {
+    return cleaned;
+  }
+  return `mailto:${cleaned}`;
+}
+
+async function getWebPushClient(): Promise<WebPushApi> {
+  if (!cachedWebPush) {
+    // Dùng dynamic import native để tương thích web-push v4 (ESM) trong project CommonJS trên mọi phiên bản Node
+    const dynamicImport = new Function(
+      'specifier',
+      'return import(specifier)'
+    ) as (specifier: string) => Promise<WebPushDynamicModule>;
+    const loaded = await dynamicImport('web-push');
+    const resolved = loaded.default ?? (loaded as unknown as WebPushApi);
+    if (!resolved || typeof resolved.setVapidDetails !== 'function') {
+      throw new AppError('Không thể khởi tạo thư viện gửi thông báo Web Push.', 500);
+    }
+    cachedWebPush = resolved;
   }
 
-  if (!env.VAPID_SUBJECT || !env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) {
-    throw new AppError(
-      'Hệ thống chưa được cấu hình khóa VAPID cho Web Push Notification.',
-      500
-    );
+  if (!vapidConfigured) {
+    const publicKey = env.VAPID_PUBLIC_KEY.trim();
+    const privateKey = env.VAPID_PRIVATE_KEY.trim();
+    const subject = normalizeVapidSubject(env.VAPID_SUBJECT);
+
+    if (!publicKey || !privateKey) {
+      throw new AppError(
+        'Hệ thống chưa được cấu hình khóa VAPID cho Web Push Notification.',
+        500
+      );
+    }
+
+    try {
+      cachedWebPush.setVapidDetails(subject, publicKey, privateKey);
+      vapidConfigured = true;
+    } catch (error: unknown) {
+      console.error('[WebPush VAPID Config Error]', error);
+      throw new AppError(
+        'Cấu hình khóa VAPID không hợp lệ. Vui lòng kiểm tra VAPID_SUBJECT, VAPID_PUBLIC_KEY và VAPID_PRIVATE_KEY.',
+        500
+      );
+    }
   }
 
-  webpush.setVapidDetails(
-    env.VAPID_SUBJECT,
-    env.VAPID_PUBLIC_KEY,
-    env.VAPID_PRIVATE_KEY
-  );
-  vapidConfigured = true;
+  return cachedWebPush;
 }
 
 function extractWebPushStatusCode(error: unknown): number | null {
@@ -72,6 +116,7 @@ function extractWebPushStatusCode(error: unknown): number | null {
 }
 
 async function sendToSingleSubscription(
+  webpush: WebPushApi,
   sub: StoredPushSubscription,
   payload: PushNotificationPayload
 ): Promise<{ sent: boolean; removed: boolean }> {
@@ -145,7 +190,7 @@ export async function removePushSubscription(
 export async function sendTestPushNotification(
   userId: string
 ): Promise<SendPushSummary> {
-  ensureVapidConfigured();
+  const webpush = await getWebPushClient();
 
   const subscriptions = await prisma.pushSubscription.findMany({
     where: { userId },
@@ -172,7 +217,7 @@ export async function sendTestPushNotification(
   };
 
   const results = await Promise.all(
-    subscriptions.map((sub) => sendToSingleSubscription(sub, payload))
+    subscriptions.map((sub) => sendToSingleSubscription(webpush, sub, payload))
   );
 
   return results.reduce<SendPushSummary>(
@@ -186,7 +231,7 @@ export async function sendTestPushNotification(
 }
 
 export async function sendDailyWorkoutReminders(): Promise<DailyReminderSummary> {
-  ensureVapidConfigured();
+  const webpush = await getWebPushClient();
 
   const now = new Date();
   const todayVn = getVietnamDateString(now);
@@ -247,7 +292,7 @@ export async function sendDailyWorkoutReminders(): Promise<DailyReminderSummary>
 
       const deliveryResults = await Promise.all(
         user.pushSubscriptions.map((sub) =>
-          sendToSingleSubscription(sub, payload)
+          sendToSingleSubscription(webpush, sub, payload)
         )
       );
 

@@ -1,27 +1,55 @@
 "use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.upsertPushSubscription = upsertPushSubscription;
 exports.removePushSubscription = removePushSubscription;
 exports.sendTestPushNotification = sendTestPushNotification;
 exports.sendDailyWorkoutReminders = sendDailyWorkoutReminders;
-const web_push_1 = __importDefault(require("web-push"));
 const env_1 = require("../config/env");
 const prisma_1 = require("../config/prisma");
 const appError_1 = require("../utils/appError");
 const date_util_1 = require("../utils/date.util");
+let cachedWebPush = null;
 let vapidConfigured = false;
-function ensureVapidConfigured() {
-    if (vapidConfigured) {
-        return;
+function normalizeVapidSubject(raw) {
+    const cleaned = raw.trim().replace(/^["']|["']$/g, '').trim();
+    if (!cleaned) {
+        return 'mailto:admin@walkscan.app';
     }
-    if (!env_1.env.VAPID_SUBJECT || !env_1.env.VAPID_PUBLIC_KEY || !env_1.env.VAPID_PRIVATE_KEY) {
-        throw new appError_1.AppError('Hệ thống chưa được cấu hình khóa VAPID cho Web Push Notification.', 500);
+    if (cleaned.startsWith('mailto:') ||
+        cleaned.startsWith('https://') ||
+        cleaned.startsWith('http://')) {
+        return cleaned;
     }
-    web_push_1.default.setVapidDetails(env_1.env.VAPID_SUBJECT, env_1.env.VAPID_PUBLIC_KEY, env_1.env.VAPID_PRIVATE_KEY);
-    vapidConfigured = true;
+    return `mailto:${cleaned}`;
+}
+async function getWebPushClient() {
+    if (!cachedWebPush) {
+        // Dùng dynamic import native để tương thích web-push v4 (ESM) trong project CommonJS trên mọi phiên bản Node
+        const dynamicImport = new Function('specifier', 'return import(specifier)');
+        const loaded = await dynamicImport('web-push');
+        const resolved = loaded.default ?? loaded;
+        if (!resolved || typeof resolved.setVapidDetails !== 'function') {
+            throw new appError_1.AppError('Không thể khởi tạo thư viện gửi thông báo Web Push.', 500);
+        }
+        cachedWebPush = resolved;
+    }
+    if (!vapidConfigured) {
+        const publicKey = env_1.env.VAPID_PUBLIC_KEY.trim();
+        const privateKey = env_1.env.VAPID_PRIVATE_KEY.trim();
+        const subject = normalizeVapidSubject(env_1.env.VAPID_SUBJECT);
+        if (!publicKey || !privateKey) {
+            throw new appError_1.AppError('Hệ thống chưa được cấu hình khóa VAPID cho Web Push Notification.', 500);
+        }
+        try {
+            cachedWebPush.setVapidDetails(subject, publicKey, privateKey);
+            vapidConfigured = true;
+        }
+        catch (error) {
+            console.error('[WebPush VAPID Config Error]', error);
+            throw new appError_1.AppError('Cấu hình khóa VAPID không hợp lệ. Vui lòng kiểm tra VAPID_SUBJECT, VAPID_PUBLIC_KEY và VAPID_PRIVATE_KEY.', 500);
+        }
+    }
+    return cachedWebPush;
 }
 function extractWebPushStatusCode(error) {
     if (typeof error === 'object' &&
@@ -32,9 +60,9 @@ function extractWebPushStatusCode(error) {
     }
     return null;
 }
-async function sendToSingleSubscription(sub, payload) {
+async function sendToSingleSubscription(webpush, sub, payload) {
     try {
-        await web_push_1.default.sendNotification({
+        await webpush.sendNotification({
             endpoint: sub.endpoint,
             keys: {
                 p256dh: sub.p256dh,
@@ -87,7 +115,7 @@ async function removePushSubscription(userId, endpoint) {
     return { deletedCount: result.count };
 }
 async function sendTestPushNotification(userId) {
-    ensureVapidConfigured();
+    const webpush = await getWebPushClient();
     const subscriptions = await prisma_1.prisma.pushSubscription.findMany({
         where: { userId },
         select: {
@@ -106,7 +134,7 @@ async function sendTestPushNotification(userId) {
         url: '/',
         tag: 'walkscan-test-reminder',
     };
-    const results = await Promise.all(subscriptions.map((sub) => sendToSingleSubscription(sub, payload)));
+    const results = await Promise.all(subscriptions.map((sub) => sendToSingleSubscription(webpush, sub, payload)));
     return results.reduce((acc, item) => ({
         sent: acc.sent + (item.sent ? 1 : 0),
         failed: acc.failed + (item.sent ? 0 : 1),
@@ -114,7 +142,7 @@ async function sendTestPushNotification(userId) {
     }), { sent: 0, failed: 0, removed: 0 });
 }
 async function sendDailyWorkoutReminders() {
-    ensureVapidConfigured();
+    const webpush = await getWebPushClient();
     const now = new Date();
     const todayVn = (0, date_util_1.getVietnamDateString)(now);
     const dayRange = (0, date_util_1.getVietnamDayRange)(todayVn);
@@ -165,7 +193,7 @@ async function sendDailyWorkoutReminders() {
                 url: '/',
                 tag: `walkscan-daily-${todayVn}`,
             };
-        const deliveryResults = await Promise.all(user.pushSubscriptions.map((sub) => sendToSingleSubscription(sub, payload)));
+        const deliveryResults = await Promise.all(user.pushSubscriptions.map((sub) => sendToSingleSubscription(webpush, sub, payload)));
         for (const res of deliveryResults) {
             if (res.sent) {
                 sent += 1;
