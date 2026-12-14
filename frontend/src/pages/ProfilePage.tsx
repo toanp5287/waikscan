@@ -1,13 +1,19 @@
 import { useState } from 'react';
 import {
+  Bell,
+  BellRinging,
   CaretRight,
   CheckCircle,
+  CircleNotch,
   Export,
   Fire,
+  PaperPlaneTilt,
   SignOut,
+  WarningCircle,
 } from '@phosphor-icons/react';
 import { GoogleDriveIcon, GoogleGIcon } from '../components/common/BrandIcons';
 import { useAuth } from '../hooks/useAuth';
+import { usePushNotifications } from '../hooks/usePushNotifications';
 import { useScanHistory } from '../hooks/useScanHistory';
 import {
   formatCalories,
@@ -19,6 +25,16 @@ export function ProfilePage() {
   const { user, logout } = useAuth();
   const { summary } = useScanHistory();
   const [showPwaGuide, setShowPwaGuide] = useState(false);
+  const {
+    isIosSafariNotStandalone,
+    isSubscribed,
+    isChecking,
+    isToggling,
+    isSendingTest,
+    toast,
+    toggleNotifications,
+    sendTestNotification,
+  } = usePushNotifications();
 
   if (!user) return null;
 
@@ -65,6 +81,123 @@ export function ProfilePage() {
               <span className="text-[12px] font-medium text-emerald-soft">
                 Đã liên kết Google
               </span>
+            </div>
+          </div>
+        </article>
+
+        {toast && (
+          <div
+            role="status"
+            className={[
+              'rounded-2xl px-4 py-3 border flex items-center gap-2.5 text-[13px]',
+              toast.tone === 'success'
+                ? 'bg-emerald-accent/15 border-emerald-accent/35 text-emerald-soft'
+                : 'bg-error/15 border-error/35 text-error',
+            ].join(' ')}
+          >
+            {toast.tone === 'success' ? (
+              <CheckCircle className="w-4 h-4 shrink-0" weight="fill" />
+            ) : (
+              <WarningCircle className="w-4 h-4 shrink-0" weight="fill" />
+            )}
+            <span>{toast.message}</span>
+          </div>
+        )}
+
+        <article className="glass-card w-full rounded-[24px] overflow-hidden">
+          <div className="divide-y glass-divider">
+            <div className="px-4 py-3.5 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={[
+                      'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border',
+                      isSubscribed
+                        ? 'bg-emerald-accent/15 border-emerald-accent/35'
+                        : 'glass-icon-badge border-white/10',
+                    ].join(' ')}
+                  >
+                    {isSubscribed ? (
+                      <BellRinging
+                        className="w-4 h-4 text-emerald-accent"
+                        weight="fill"
+                      />
+                    ) : (
+                      <Bell
+                        className="w-4 h-4 text-on-surface-variant"
+                        weight="regular"
+                      />
+                    )}
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-[15px] text-on-surface truncate">
+                      Nhắc nhở tập luyện hàng ngày
+                    </span>
+                    <span className="text-[12px] text-on-surface-variant">
+                      {isSubscribed
+                        ? 'Đang bật thông báo giữ chuỗi'
+                        : 'Nhận thông báo nếu hôm nay chưa tập'}
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isSubscribed}
+                  aria-label="Bật hoặc tắt nhắc nhở tập luyện hàng ngày"
+                  disabled={isChecking || isToggling || isIosSafariNotStandalone}
+                  onClick={() => void toggleNotifications()}
+                  className={[
+                    'active:scale-90 transition-transform duration-150 ease-out relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border p-0.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
+                    isSubscribed
+                      ? 'bg-emerald-accent border-emerald-accent/60'
+                      : 'bg-white/10 border-white/15',
+                  ].join(' ')}
+                >
+                  <span
+                    className={[
+                      'inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-150 ease-out transform-gpu',
+                      isSubscribed ? 'translate-x-5' : 'translate-x-0',
+                    ].join(' ')}
+                  />
+                </button>
+              </div>
+
+              {isIosSafariNotStandalone && (
+                <p className="rounded-xl px-3 py-2 bg-white/[0.04] border border-white/10 text-[12px] text-on-surface-variant leading-relaxed">
+                  Hãy bấm{' '}
+                  <span className="text-on-surface font-medium">Chia sẻ</span> →{' '}
+                  <span className="text-on-surface font-medium">
+                    Thêm vào Màn hình chính
+                  </span>{' '}
+                  trước để bật thông báo về iPhone.
+                </p>
+              )}
+
+              {isSubscribed && !isIosSafariNotStandalone && (
+                <button
+                  type="button"
+                  disabled={isSendingTest}
+                  onClick={() => void sendTestNotification()}
+                  className="active:scale-90 transition-transform duration-150 ease-out glass-pill h-10 w-full rounded-full px-4 inline-flex items-center justify-center gap-2 text-[13px] font-semibold text-emerald-soft hover:bg-emerald-accent/10 disabled:opacity-50 cursor-pointer"
+                >
+                  {isSendingTest ? (
+                    <>
+                      <CircleNotch
+                        className="w-4 h-4 animate-spin"
+                        weight="bold"
+                      />
+                      <span>Đang gửi thông báo thử...</span>
+                    </>
+                  ) : (
+                    <>
+                      <PaperPlaneTilt className="w-4 h-4" weight="fill" />
+                      <span>Gửi thử thông báo ngay</span>
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           </div>
         </article>

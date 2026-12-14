@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import authRoutes from './auth.routes';
+import cronRoutes from './cron.routes';
+import notificationRoutes from './notification.routes';
 import scanRoutes from './scan.routes';
 import squadRoutes from './squad.routes';
 
@@ -17,5 +19,7 @@ router.use('/auth', authRoutes);
 router.use('/scan', scanRoutes);
 router.use('/scans', scanRoutes);
 router.use('/squads', squadRoutes);
+router.use('/notifications', notificationRoutes);
+router.use('/cron', cronRoutes);
 
 export default router;

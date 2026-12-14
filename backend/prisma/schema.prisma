@@ -22,10 +22,11 @@ model User {
   createdAt     DateTime      @default(now()) @map("created_at")
   updatedAt     DateTime      @updatedAt @map("updated_at")
 
-  scans         ScanRecord[]
-  memberships   SquadMember[]
-  reactions     ScanReaction[]
-  comments      ScanComment[]
+  scans             ScanRecord[]
+  memberships       SquadMember[]
+  reactions         ScanReaction[]
+  comments          ScanComment[]
+  pushSubscriptions PushSubscription[]
 
   @@map("users")
 }
@@ -126,4 +127,18 @@ model ScanComment {
   @@index([scanId, createdAt])
   @@index([parentId])
   @@map("scan_comments")
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }
