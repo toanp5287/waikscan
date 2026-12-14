@@ -4,39 +4,21 @@ import { AppError } from '../utils/appError';
 
 let cachedTransporter: Transporter | null = null;
 
-function getMailTransporter(): Transporter {
-  const user = env.SMTP_USER.trim();
-  const pass = env.SMTP_PASS.trim();
+const HTTP_MAIL_TIMEOUT_MS = 12_000;
+const SMTP_TIMEOUT_MS = 8_000;
 
-  if (!user || !pass) {
-    throw new AppError(
-      'Hệ thống gửi email chưa được cấu hình (thiếu SMTP_USER hoặc SMTP_PASS). Vui lòng liên hệ quản trị viên.',
-      503
-    );
-  }
-
-  if (!cachedTransporter) {
-    cachedTransporter = nodemailer.createTransport({
-      host: env.SMTP_HOST,
-      port: env.SMTP_PORT,
-      secure: env.SMTP_SECURE,
-      auth: {
-        user,
-        pass,
-      },
-    });
-  }
-
-  return cachedTransporter;
+interface OtpEmailContent {
+  recipientEmail: string;
+  subject: string;
+  text: string;
+  html: string;
 }
 
-export async function sendOtpEmail(
+function buildOtpEmailContent(
   recipientEmail: string,
   otpCode: string
-): Promise<void> {
-  const transporter = getMailTransporter();
-
-  const textBody = [
+): OtpEmailContent {
+  const text = [
     'Xin chào,',
     '',
     `Mã xác thực đăng nhập WalkScan của bạn là: ${otpCode}`,
@@ -47,7 +29,7 @@ export async function sendOtpEmail(
     '— WalkScan',
   ].join('\n');
 
-  const htmlBody = `
+  const html = `
     <div style="background-color:#0b1116;padding:28px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#f8fafc;">
       <div style="max-width:440px;margin:0 auto;background-color:#111a22;border:1px solid rgba(16,185,129,0.28);border-radius:20px;padding:28px 24px;text-align:center;">
         <div style="display:inline-block;padding:4px 12px;border-radius:999px;background-color:rgba(16,185,129,0.15);color:#34d399;font-size:12px;font-weight:600;margin-bottom:12px;">
@@ -70,19 +52,159 @@ export async function sendOtpEmail(
     </div>
   `;
 
+  return {
+    recipientEmail,
+    subject: `[WalkScan] Mã xác thực đăng nhập: ${otpCode}`,
+    text,
+    html,
+  };
+}
+
+async function sendViaBrevo(content: OtpEmailContent): Promise<void> {
+  const apiKey = env.BREVO_API_KEY.trim();
+  const senderEmail = env.BREVO_SENDER_EMAIL.trim();
+
+  if (!senderEmail) {
+    throw new AppError(
+      'Thiếu BREVO_SENDER_EMAIL (hoặc SMTP_USER) cho dịch vụ gửi email Brevo.',
+      503
+    );
+  }
+
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      'api-key': apiKey,
+    },
+    body: JSON.stringify({
+      sender: {
+        name: env.BREVO_SENDER_NAME.trim() || 'WalkScan',
+        email: senderEmail,
+      },
+      to: [{ email: content.recipientEmail }],
+      subject: content.subject,
+      textContent: content.text,
+      htmlContent: content.html,
+    }),
+    signal: AbortSignal.timeout(HTTP_MAIL_TIMEOUT_MS),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text().catch(() => '');
+    console.error('[Brevo Send OTP Error]', response.status, errorText);
+    throw new AppError(
+      'Không thể gửi email mã xác thực qua Brevo. Vui lòng thử lại sau ít phút.',
+      502
+    );
+  }
+}
+
+async function sendViaResend(content: OtpEmailContent): Promise<void> {
+  const apiKey = env.RESEND_API_KEY.trim();
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: env.RESEND_FROM.trim(),
+      to: [content.recipientEmail],
+      subject: content.subject,
+      text: content.text,
+      html: content.html,
+    }),
+    signal: AbortSignal.timeout(HTTP_MAIL_TIMEOUT_MS),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text().catch(() => '');
+    console.error('[Resend Send OTP Error]', response.status, errorText);
+    throw new AppError(
+      'Không thể gửi email mã xác thực qua Resend. Vui lòng thử lại sau ít phút.',
+      502
+    );
+  }
+}
+
+function getSmtpTransporter(): Transporter {
+  const user = env.SMTP_USER.trim();
+  const pass = env.SMTP_PASS.trim();
+
+  if (!cachedTransporter) {
+    cachedTransporter = nodemailer.createTransport({
+      host: env.SMTP_HOST,
+      port: env.SMTP_PORT,
+      secure: env.SMTP_SECURE,
+      connectionTimeout: SMTP_TIMEOUT_MS,
+      greetingTimeout: SMTP_TIMEOUT_MS,
+      socketTimeout: SMTP_TIMEOUT_MS,
+      auth: {
+        user,
+        pass,
+      },
+    });
+  }
+
+  return cachedTransporter;
+}
+
+async function sendViaSmtp(content: OtpEmailContent): Promise<void> {
+  const transporter = getSmtpTransporter();
   try {
     await transporter.sendMail({
       from: env.SMTP_FROM,
-      to: recipientEmail,
-      subject: `[WalkScan] Mã xác thực đăng nhập: ${otpCode}`,
-      text: textBody,
-      html: htmlBody,
+      to: content.recipientEmail,
+      subject: content.subject,
+      text: content.text,
+      html: content.html,
     });
   } catch (error: unknown) {
     console.error('[SMTP Send OTP Error]', error);
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code ?? '')
+        : '';
+
+    if (code === 'ETIMEDOUT' || code === 'ESOCKET' || code === 'ECONNREFUSED') {
+      throw new AppError(
+        'Máy chủ bị chặn cổng SMTP (587/465). Vui lòng cấu hình BREVO_API_KEY hoặc RESEND_API_KEY để gửi email qua HTTPS.',
+        502
+      );
+    }
+
     throw new AppError(
       'Không thể gửi email mã xác thực lúc này. Vui lòng thử lại sau ít phút.',
       502
     );
   }
+}
+
+export async function sendOtpEmail(
+  recipientEmail: string,
+  otpCode: string
+): Promise<void> {
+  const content = buildOtpEmailContent(recipientEmail, otpCode);
+
+  if (env.BREVO_API_KEY.trim()) {
+    await sendViaBrevo(content);
+    return;
+  }
+
+  if (env.RESEND_API_KEY.trim()) {
+    await sendViaResend(content);
+    return;
+  }
+
+  if (env.SMTP_USER.trim() && env.SMTP_PASS.trim()) {
+    await sendViaSmtp(content);
+    return;
+  }
+
+  throw new AppError(
+    'Hệ thống gửi email chưa được cấu hình (thiếu BREVO_API_KEY, RESEND_API_KEY hoặc SMTP_USER/SMTP_PASS).',
+    503
+  );
 }

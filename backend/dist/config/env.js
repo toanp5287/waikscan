@@ -38,4 +38,9 @@ exports.env = {
     SMTP_FROM: process.env.SMTP_FROM ||
         process.env.SMTP_USER ||
         'WalkScan <no-reply@walkscan.app>',
+    BREVO_API_KEY: process.env.BREVO_API_KEY || '',
+    BREVO_SENDER_EMAIL: process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER || '',
+    BREVO_SENDER_NAME: process.env.BREVO_SENDER_NAME || 'WalkScan',
+    RESEND_API_KEY: process.env.RESEND_API_KEY || '',
+    RESEND_FROM: process.env.RESEND_FROM || 'WalkScan <onboarding@resend.dev>',
 };
