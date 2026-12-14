@@ -55,7 +55,7 @@ export function HistoryPage() {
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 flex flex-col px-6 pb-4 gap-4">
+      <main className="relative z-10 flex-1 flex flex-col px-6 pb-24 gap-4">
         <HistorySummaryCard summary={summary} />
 
         <HistoryDateNavigator

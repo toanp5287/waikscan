@@ -51,7 +51,7 @@ export function SquadPage() {
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 flex flex-col px-6 pb-4 gap-4">
+      <main className="relative z-10 flex-1 flex flex-col px-6 pb-24 gap-4">
         {feedbackMessage && (
           <div className="rounded-2xl px-4 py-3 bg-emerald-accent/15 border border-emerald-accent/35 flex items-center gap-2.5 text-[13px] text-emerald-soft">
             <CheckCircle className="w-4 h-4 shrink-0" weight="fill" />

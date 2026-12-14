@@ -33,7 +33,7 @@ export function ProfilePage() {
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 flex flex-col px-6 pb-4 gap-4">
+      <main className="relative z-10 flex-1 flex flex-col px-6 pb-24 gap-4">
         <article className="glass-card w-full rounded-[24px] p-4 flex items-center gap-4">
           <div className="relative w-14 h-14 rounded-full bg-emerald-accent/15 border border-emerald-accent/35 flex items-center justify-center shrink-0">
             {user.avatarUrl ? (

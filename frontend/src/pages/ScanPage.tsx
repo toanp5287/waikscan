@@ -44,7 +44,7 @@ export function ScanPage() {
     <>
       <Header user={user} onLogout={logout} />
 
-      <main className="relative z-10 flex-1 flex flex-col px-6 pb-4 gap-4">
+      <main className="relative z-10 flex-1 flex flex-col px-6 pb-24 gap-4">
         <StreakBanner
           streak={activeStreak}
           isPersonalStreakLitToday={

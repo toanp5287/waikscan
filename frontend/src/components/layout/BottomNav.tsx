@@ -17,11 +17,11 @@ const NAV_ITEMS = [
 
 export function BottomNav() {
   return (
-    <footer className="shrink-0 relative z-30 w-full bg-slate-950/85 backdrop-blur-xl border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
-      <nav
-        aria-label="Điều hướng chính"
-        className="w-full max-w-md mx-auto px-3 py-1.5 grid grid-cols-4 items-center gap-1"
-      >
+    <nav
+      aria-label="Điều hướng chính"
+      className="fixed bottom-0 inset-x-0 z-50 bg-[#0d141a]/90 backdrop-blur-xl border-t border-white/10 pt-2 pb-[max(10px,calc(env(safe-area-inset-bottom)-14px))]"
+    >
+      <div className="w-full max-w-md mx-auto px-3 grid grid-cols-4 items-center gap-1">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -30,7 +30,7 @@ export function BottomNav() {
             onClick={() => triggerHaptic(15)}
             className={({ isActive }) =>
               [
-                'active:scale-90 transition-transform duration-150 ease-out min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-2xl',
+                'active:scale-90 transition-transform duration-150 ease-out min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-2xl',
                 isActive
                   ? 'bg-emerald-accent/15 border border-emerald-accent/30 text-emerald-accent'
                   : 'text-on-surface-variant hover:text-on-surface border border-transparent',
@@ -51,7 +51,7 @@ export function BottomNav() {
             )}
           </NavLink>
         ))}
-      </nav>
-    </footer>
+      </div>
+    </nav>
   );
 }
