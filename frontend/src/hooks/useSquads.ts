@@ -2,8 +2,9 @@ import { useCallback, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { squadApi } from '../api/squad.api';
 import { QUERY_KEYS } from '../constants/config';
-import type { CreateSquadPayload, JoinSquadPayload } from '../types';
+import type { CreateSquadPayload, SquadDetail } from '../types';
 import { extractErrorMessage } from '../utils/formatters';
+import { buildSquadInviteUrl } from '../utils/invite';
 
 export function useSquads() {
   const queryClient = useQueryClient();
@@ -19,16 +20,8 @@ export function useSquads() {
     mutationFn: (payload: CreateSquadPayload) => squadApi.createSquad(payload),
     onSuccess: (created) => {
       setFeedbackMessage(
-        `Đã tạo tổ đội "${created.name}" • Mã mời: ${created.inviteCode}`
+        `Đã tạo tổ đội "${created.name}"! Bấm "Mời bạn bè" để chia sẻ link tham gia.`
       );
-      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.SQUADS });
-    },
-  });
-
-  const joinMutation = useMutation({
-    mutationFn: (payload: JoinSquadPayload) => squadApi.joinSquad(payload),
-    onSuccess: (joined) => {
-      setFeedbackMessage(`Đã tham gia tổ đội "${joined.name}"!`);
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.SQUADS });
     },
   });
@@ -45,27 +38,66 @@ export function useSquads() {
     },
   });
 
-  const copyInviteCode = useCallback(async (inviteCode: string) => {
+  const copyInviteLink = useCallback(async (inviteCode: string) => {
+    const inviteUrl = buildSquadInviteUrl(inviteCode);
     try {
-      await navigator.clipboard.writeText(inviteCode);
+      await navigator.clipboard.writeText(inviteUrl);
       setCopiedCode(inviteCode);
+      setFeedbackMessage('Đã sao chép link mời tổ đội');
       window.setTimeout(() => {
         setCopiedCode((prev) => (prev === inviteCode ? null : prev));
-      }, 2000);
+      }, 2200);
     } catch {
-      setFeedbackMessage(`Mã mời của bạn: ${inviteCode}`);
+      setFeedbackMessage(`Link mời tổ đội: ${inviteUrl}`);
     }
   }, []);
+
+  const shareInviteLink = useCallback(
+    async (squad: Pick<SquadDetail, 'name' | 'inviteCode'>) => {
+      const inviteUrl = buildSquadInviteUrl(squad.inviteCode);
+
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(inviteUrl);
+          setCopiedCode(squad.inviteCode);
+          setFeedbackMessage('Đã sao chép link mời tổ đội');
+          window.setTimeout(() => {
+            setCopiedCode((prev) =>
+              prev === squad.inviteCode ? null : prev
+            );
+          }, 2200);
+        } catch {
+          // Tiếp tục gọi Web Share nếu clipboard bị chặn
+        }
+      }
+
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share({
+            title: 'Tham gia tổ đội WalkScan',
+            text: `Cùng giữ chuỗi chạy bộ mỗi ngày với mình trong tổ đội "${squad.name}" trên WalkScan!`,
+            url: inviteUrl,
+          });
+          return;
+        } catch (error: unknown) {
+          if (error instanceof Error && error.name === 'AbortError') {
+            return;
+          }
+        }
+      }
+
+      setFeedbackMessage('Đã sao chép link mời tổ đội');
+    },
+    []
+  );
 
   const clearFeedback = useCallback(() => {
     setFeedbackMessage(null);
     createMutation.reset();
-    joinMutation.reset();
     leaveMutation.reset();
-  }, [createMutation, joinMutation, leaveMutation]);
+  }, [createMutation, leaveMutation]);
 
-  const actionError =
-    createMutation.error || joinMutation.error || leaveMutation.error;
+  const actionError = createMutation.error || leaveMutation.error;
 
   return {
     squads: query.data ?? [],
@@ -73,15 +105,14 @@ export function useSquads() {
     error: query.error ? extractErrorMessage(query.error) : null,
     createSquad: createMutation.mutate,
     isCreating: createMutation.isPending,
-    joinSquad: joinMutation.mutate,
-    isJoining: joinMutation.isPending,
     leaveSquad: leaveMutation.mutate,
     isLeaving: leaveMutation.isPending,
     leavingId: leaveMutation.isPending ? leaveMutation.variables : null,
     actionError: actionError ? extractErrorMessage(actionError) : null,
     feedbackMessage,
     copiedCode,
-    copyInviteCode,
+    copyInviteLink,
+    shareInviteLink,
     clearFeedback,
   };
 }

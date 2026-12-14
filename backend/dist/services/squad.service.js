@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createSquad = createSquad;
+exports.getSquadInviteInfo = getSquadInviteInfo;
 exports.joinSquadByCode = joinSquadByCode;
 exports.getUserSquads = getUserSquads;
 exports.getSquadDailyFeed = getSquadDailyFeed;
@@ -211,6 +212,35 @@ async function createSquad(userId, input) {
     (0, cache_util_1.invalidateUserCache)(userId);
     (0, cache_util_1.invalidateSquadCache)(created.id);
     return formatted;
+}
+async function getSquadInviteInfo(inviteCode) {
+    const normalizedCode = inviteCode.trim().toUpperCase();
+    const squad = await prisma_1.prisma.squad.findUnique({
+        where: { inviteCode: normalizedCode },
+        select: {
+            id: true,
+            name: true,
+            maxMembers: true,
+            ownerId: true,
+            _count: {
+                select: { members: true },
+            },
+        },
+    });
+    if (!squad) {
+        throw new appError_1.AppError('Link mời tổ đội không tồn tại hoặc tổ đội đã giải tán.', 404);
+    }
+    const owner = await prisma_1.prisma.user.findUnique({
+        where: { id: squad.ownerId },
+        select: { name: true },
+    });
+    return {
+        id: squad.id,
+        name: squad.name,
+        memberCount: squad._count.members,
+        maxMembers: squad.maxMembers,
+        ownerName: owner?.name || 'Thành viên WalkScan',
+    };
 }
 async function joinSquadByCode(userId, inviteCode) {
     const normalizedCode = inviteCode.trim().toUpperCase();

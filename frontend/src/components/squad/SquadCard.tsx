@@ -1,5 +1,13 @@
-import { CaretRight, Check, Copy, Fire, SignOut } from '@phosphor-icons/react';
+import {
+  CaretRight,
+  Check,
+  Copy,
+  Fire,
+  ShareNetwork,
+  SignOut,
+} from '@phosphor-icons/react';
 import type { SquadDetail } from '../../types';
+import { triggerHaptic } from '../../utils/haptic.util';
 import { SquadMemberGrid } from './SquadMemberGrid';
 
 interface SquadCardProps {
@@ -7,7 +15,8 @@ interface SquadCardProps {
   copiedCode: string | null;
   isLeaving: boolean;
   onOpenDetail: (squadId: string) => void;
-  onCopyCode: (code: string) => void;
+  onShareInvite: (squad: SquadDetail) => void;
+  onCopyInviteLink: (code: string) => void;
   onRequestLeave: (squad: SquadDetail) => void;
 }
 
@@ -16,7 +25,8 @@ export function SquadCard({
   copiedCode,
   isLeaving,
   onOpenDetail,
-  onCopyCode,
+  onShareInvite,
+  onCopyInviteLink,
   onRequestLeave,
 }: SquadCardProps) {
   const isCopied = copiedCode === squad.inviteCode;
@@ -37,7 +47,7 @@ export function SquadCard({
           onOpenDetail(squad.id);
         }
       }}
-      className="active:scale-95 transition-transform duration-150 ease-out glass-card rounded-[24px] p-4 flex flex-col gap-3.5 hover:bg-white/[0.08] cursor-pointer"
+      className="active:scale-[0.99] transition-transform duration-150 ease-out glass-card rounded-[24px] p-4 flex flex-col gap-3.5 hover:bg-white/[0.08] cursor-pointer"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-1 min-w-0">
@@ -50,28 +60,9 @@ export function SquadCard({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onCopyCode(squad.inviteCode);
-              }}
-              className="active:scale-90 transition-transform duration-150 ease-out inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 bg-white/5 border border-white/10 hover:bg-white/10 cursor-pointer"
-            >
-              <span className="font-mono text-[12px] tracking-wider text-emerald-soft">
-                {squad.inviteCode}
-              </span>
-              {isCopied ? (
-                <Check className="w-3 h-3 text-emerald-accent" weight="bold" />
-              ) : (
-                <Copy className="w-3 h-3 text-on-surface-variant" weight="regular" />
-              )}
-            </button>
-            <span className="text-[12px] text-on-surface-variant tabular-nums">
-              {squad.totalMembers}/{squad.maxMembers} thành viên
-            </span>
-          </div>
+          <span className="text-[12px] text-on-surface-variant tabular-nums">
+            {squad.totalMembers}/{squad.maxMembers} thành viên
+          </span>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
@@ -115,13 +106,56 @@ export function SquadCard({
         </div>
       </div>
 
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            triggerHaptic(12);
+            onShareInvite(squad);
+          }}
+          className="active:scale-95 transition-transform duration-150 ease-out flex-1 min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 bg-emerald-accent/15 border border-emerald-accent/35 text-emerald-soft text-[12.5px] font-semibold hover:bg-emerald-accent/25 cursor-pointer"
+        >
+          <ShareNetwork className="w-4 h-4 shrink-0" weight="duotone" />
+          <span>Mời bạn bè</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            triggerHaptic(10);
+            onCopyInviteLink(squad.inviteCode);
+          }}
+          className="active:scale-95 transition-transform duration-150 ease-out min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 bg-white/5 border border-white/12 text-on-surface text-[12.5px] font-medium hover:bg-white/10 cursor-pointer shrink-0"
+        >
+          {isCopied ? (
+            <>
+              <Check
+                className="w-3.5 h-3.5 text-emerald-accent"
+                weight="bold"
+              />
+              <span className="text-emerald-soft">Đã chép</span>
+            </>
+          ) : (
+            <>
+              <Copy
+                className="w-3.5 h-3.5 text-on-surface-variant"
+                weight="regular"
+              />
+              <span>Sao chép link</span>
+            </>
+          )}
+        </button>
+      </div>
+
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between text-[12px]">
           <span className="text-on-surface-variant">
             {squad.isCompletedToday
               ? 'Cả tổ đội đã hoàn thành hôm nay!'
               : squad.totalMembers < 2
-                ? 'Mời thêm ít nhất 1 người để kích hoạt chuỗi'
+                ? 'Chia sẻ link mời thêm ít nhất 1 người để kích hoạt chuỗi'
                 : 'Tiến độ quét hôm nay'}
           </span>
           <span className="font-semibold text-emerald-accent tabular-nums">

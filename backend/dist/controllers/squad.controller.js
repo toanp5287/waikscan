@@ -1,5 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.getSquadInviteInfoHandler = getSquadInviteInfoHandler;
 exports.getSquadsHandler = getSquadsHandler;
 exports.createSquadHandler = createSquadHandler;
 exports.joinSquadHandler = joinSquadHandler;
@@ -21,11 +22,19 @@ const createSquadBodySchema = zod_1.z.object({
         .max(6, 'Nhóm tối đa 6 thành viên.')
         .optional(),
 });
+const inviteCodeParamSchema = zod_1.z.object({
+    inviteCode: zod_1.z
+        .string()
+        .trim()
+        .transform((val) => val.toUpperCase())
+        .pipe(zod_1.z.string().length(6, 'Mã mời nhóm phải gồm đúng 6 ký tự.')),
+});
 const joinSquadBodySchema = zod_1.z.object({
     inviteCode: zod_1.z
         .string()
         .trim()
-        .length(6, 'Mã mời nhóm phải gồm đúng 6 ký tự.'),
+        .transform((val) => val.toUpperCase())
+        .pipe(zod_1.z.string().length(6, 'Mã mời nhóm phải gồm đúng 6 ký tự.')),
 });
 const squadIdParamSchema = zod_1.z.object({
     id: zod_1.z.string().min(1, 'Thiếu mã nhóm.'),
@@ -37,6 +46,20 @@ const squadFeedQuerySchema = zod_1.z.object({
         .regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ (định dạng YYYY-MM-DD).')
         .optional(),
 });
+async function getSquadInviteInfoHandler(req, res, next) {
+    try {
+        const { inviteCode } = inviteCodeParamSchema.parse(req.params);
+        const info = await (0, squad_service_1.getSquadInviteInfo)(inviteCode);
+        res.status(200).json({
+            success: true,
+            message: 'Lấy thông tin lời mời tổ đội thành công.',
+            data: info,
+        });
+    }
+    catch (error) {
+        next(error);
+    }
+}
 async function getSquadsHandler(req, res, next) {
     try {
         if (!req.userId) {

@@ -5,7 +5,6 @@ import { ConfirmModal } from '../components/common/ConfirmModal';
 import { EmptyState } from '../components/common/EmptyState';
 import { ScanListSkeleton } from '../components/common/ScanListSkeleton';
 import { CreateSquadForm } from '../components/squad/CreateSquadForm';
-import { JoinSquadForm } from '../components/squad/JoinSquadForm';
 import { SquadCard } from '../components/squad/SquadCard';
 import { useSquads } from '../hooks/useSquads';
 import type { SquadDetail } from '../types';
@@ -18,15 +17,14 @@ export function SquadPage() {
     error,
     createSquad,
     isCreating,
-    joinSquad,
-    isJoining,
     leaveSquad,
     isLeaving,
     leavingId,
     actionError,
     feedbackMessage,
     copiedCode,
-    copyInviteCode,
+    copyInviteLink,
+    shareInviteLink,
   } = useSquads();
 
   const [squadToLeave, setSquadToLeave] = useState<SquadDetail | null>(null);
@@ -46,7 +44,8 @@ export function SquadPage() {
             Chuỗi tổ đội
           </h1>
           <p className="text-[13px] text-on-surface-variant mt-0.5">
-            Chuỗi đôi (2 người) &amp; chuỗi nhóm (3–6 người) cùng giữ lửa mỗi ngày
+            Chuỗi đôi (2 người) &amp; chuỗi nhóm (3–6 người) cùng giữ lửa mỗi
+            ngày
           </p>
         </div>
       </header>
@@ -66,7 +65,6 @@ export function SquadPage() {
           </div>
         )}
 
-        <JoinSquadForm isJoining={isJoining} onJoin={joinSquad} />
         <CreateSquadForm isCreating={isCreating} onCreate={createSquad} />
 
         <section className="flex flex-col gap-3" aria-label="Tổ đội của bạn">
@@ -80,7 +78,7 @@ export function SquadPage() {
             <EmptyState
               icon={<UsersThree className="w-6 h-6" weight="regular" />}
               title="Chưa có tổ đội nào"
-              description="Tạo nhóm mới để lấy mã mời 6 ký tự hoặc nhập mã từ bạn bè để bắt đầu giữ chuỗi chung."
+              description="Tạo nhóm mới rồi chia sẻ link mời cho bạn bè, hoặc mở link mời từ bạn bè để bắt đầu giữ chuỗi chung."
             />
           ) : (
             squads.map((squad) => (
@@ -90,7 +88,8 @@ export function SquadPage() {
                 copiedCode={copiedCode}
                 isLeaving={isLeaving && leavingId === squad.id}
                 onOpenDetail={(squadId) => navigate(`/squads/${squadId}`)}
-                onCopyCode={copyInviteCode}
+                onShareInvite={(item) => void shareInviteLink(item)}
+                onCopyInviteLink={(code) => void copyInviteLink(code)}
                 onRequestLeave={setSquadToLeave}
               />
             ))

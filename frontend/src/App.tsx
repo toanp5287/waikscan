@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ScanListSkeleton } from './components/common/ScanListSkeleton';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
+import { PendingInviteManager } from './components/squad/PendingInviteModal';
 import { GOOGLE_CLIENT_ID, ROUTES } from './constants/config';
 import { AuthProvider } from './context/AuthContext';
 import { useNativeApp } from './hooks/useNativeApp';
@@ -55,6 +56,7 @@ export function App() {
       <AuthProvider>
         <BrowserRouter>
           <NativeAppBridge />
+          <PendingInviteManager />
           <Suspense fallback={<PageFallback />}>
             <Routes>
               <Route path={ROUTES.LOGIN} element={<LoginPage />} />

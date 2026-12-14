@@ -23,6 +23,7 @@ router.use('/drive', drive_routes_1.default);
 router.use('/scan', scan_routes_1.default);
 router.use('/scans', scan_routes_1.default);
 router.use('/squads', squad_routes_1.default);
+router.use('/teams', squad_routes_1.default);
 router.use('/notifications', notification_routes_1.default);
 router.use('/cron', cron_routes_1.default);
 exports.default = router;

@@ -52,6 +52,14 @@ export interface SquadMemberProgress {
   joinedAt: Date;
 }
 
+export interface SquadInviteInfoDTO {
+  id: string;
+  name: string;
+  memberCount: number;
+  maxMembers: number;
+  ownerName: string;
+}
+
 export interface SquadDetailDTO {
   id: string;
   name: string;
@@ -346,6 +354,45 @@ export async function createSquad(
   invalidateUserCache(userId);
   invalidateSquadCache(created.id);
   return formatted;
+}
+
+export async function getSquadInviteInfo(
+  inviteCode: string
+): Promise<SquadInviteInfoDTO> {
+  const normalizedCode = inviteCode.trim().toUpperCase();
+
+  const squad = await prisma.squad.findUnique({
+    where: { inviteCode: normalizedCode },
+    select: {
+      id: true,
+      name: true,
+      maxMembers: true,
+      ownerId: true,
+      _count: {
+        select: { members: true },
+      },
+    },
+  });
+
+  if (!squad) {
+    throw new AppError(
+      'Link mời tổ đội không tồn tại hoặc tổ đội đã giải tán.',
+      404
+    );
+  }
+
+  const owner = await prisma.user.findUnique({
+    where: { id: squad.ownerId },
+    select: { name: true },
+  });
+
+  return {
+    id: squad.id,
+    name: squad.name,
+    memberCount: squad._count.members,
+    maxMembers: squad.maxMembers,
+    ownerName: owner?.name || 'Thành viên WalkScan',
+  };
 }
 
 export async function joinSquadByCode(

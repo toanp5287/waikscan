@@ -165,6 +165,14 @@ export interface JoinSquadPayload {
   inviteCode: string;
 }
 
+export interface SquadInviteInfo {
+  id: string;
+  name: string;
+  memberCount: number;
+  maxMembers: number;
+  ownerName: string;
+}
+
 export interface LeaveSquadResult {
   squadId: string;
   dissolved: boolean;

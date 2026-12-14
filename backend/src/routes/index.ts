@@ -21,6 +21,7 @@ router.use('/drive', driveRoutes);
 router.use('/scan', scanRoutes);
 router.use('/scans', scanRoutes);
 router.use('/squads', squadRoutes);
+router.use('/teams', squadRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/cron', cronRoutes);
 

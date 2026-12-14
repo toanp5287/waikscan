@@ -9,11 +9,13 @@ import {
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { GooglePopupLoginButton } from '../components/auth/GooglePopupLoginButton';
 import { Ios16SafariBridgeCard } from '../components/auth/Ios16SafariBridgeCard';
+import { LoginInviteBanner } from '../components/auth/LoginInviteBanner';
 import { SafariBridgeAuthCard } from '../components/auth/SafariBridgeAuthCard';
 import { GoogleGIcon } from '../components/common/BrandIcons';
 import { WalkMascot } from '../components/WalkMascot';
 import { GOOGLE_CLIENT_ID, ROUTES } from '../constants/config';
 import { useAuth } from '../hooks/useAuth';
+import { useLoginInviteInfo } from '../hooks/useLoginInviteInfo';
 import { isIos16Standalone } from '../utils/pwa';
 
 const LOCAL_BG_URL = '/images/treadmill-bg.jpg';
@@ -59,6 +61,7 @@ export function LoginPage() {
   const { isAuthenticated } = useAuth();
   const [searchParams] = useSearchParams();
   const [bgSrc, setBgSrc] = useState<string>(LOCAL_BG_URL);
+  const { inviteInfo } = useLoginInviteInfo();
 
   const bridgeSessionId = searchParams.get('bridge_session')?.trim() || null;
   const useIos16Bridge = !bridgeSessionId && isIos16Standalone();
@@ -153,6 +156,8 @@ export function LoginPage() {
         </div>
 
         <div className="flex flex-col items-center gap-3 shrink-0">
+          {inviteInfo && <LoginInviteBanner inviteInfo={inviteInfo} />}
+
           {bridgeSessionId ? (
             <SafariBridgeAuthCard bridgeSessionId={bridgeSessionId} />
           ) : useIos16Bridge ? (

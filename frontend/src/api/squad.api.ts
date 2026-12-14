@@ -5,10 +5,19 @@ import type {
   LeaveSquadResult,
   SquadDailyFeed,
   SquadDetail,
+  SquadInviteInfo,
 } from '../types';
 import { axiosClient } from './axiosClient';
 
 export const squadApi = {
+  async getInviteInfo(inviteCode: string): Promise<SquadInviteInfo> {
+    const normalized = inviteCode.trim().toUpperCase();
+    const response = await axiosClient.get<ApiResponse<SquadInviteInfo>>(
+      `/teams/invite-info/${encodeURIComponent(normalized)}`
+    );
+    return response.data.data;
+  },
+
   async getSquads(): Promise<SquadDetail[]> {
     const response =
       await axiosClient.get<ApiResponse<SquadDetail[]>>('/squads');
@@ -25,7 +34,7 @@ export const squadApi = {
 
   async joinSquad(payload: JoinSquadPayload): Promise<SquadDetail> {
     const response = await axiosClient.post<ApiResponse<SquadDetail>>(
-      '/squads/join',
+      '/teams/join',
       payload
     );
     return response.data.data;

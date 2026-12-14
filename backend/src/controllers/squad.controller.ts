@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   createSquad,
   getSquadDailyFeed,
+  getSquadInviteInfo,
   getUserSquads,
   joinSquadByCode,
   leaveSquad,
@@ -23,11 +24,20 @@ const createSquadBodySchema = z.object({
     .optional(),
 });
 
+const inviteCodeParamSchema = z.object({
+  inviteCode: z
+    .string()
+    .trim()
+    .transform((val) => val.toUpperCase())
+    .pipe(z.string().length(6, 'Mã mời nhóm phải gồm đúng 6 ký tự.')),
+});
+
 const joinSquadBodySchema = z.object({
   inviteCode: z
     .string()
     .trim()
-    .length(6, 'Mã mời nhóm phải gồm đúng 6 ký tự.'),
+    .transform((val) => val.toUpperCase())
+    .pipe(z.string().length(6, 'Mã mời nhóm phải gồm đúng 6 ký tự.')),
 });
 
 const squadIdParamSchema = z.object({
@@ -41,6 +51,25 @@ const squadFeedQuerySchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ (định dạng YYYY-MM-DD).')
     .optional(),
 });
+
+export async function getSquadInviteInfoHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { inviteCode } = inviteCodeParamSchema.parse(req.params);
+    const info = await getSquadInviteInfo(inviteCode);
+
+    res.status(200).json({
+      success: true,
+      message: 'Lấy thông tin lời mời tổ đội thành công.',
+      data: info,
+    });
+  } catch (error: unknown) {
+    next(error);
+  }
+}
 
 export async function getSquadsHandler(
   req: Request,
