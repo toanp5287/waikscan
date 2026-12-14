@@ -14,12 +14,50 @@ const geminiResponseSchema = zod_1.z.object({
     confidence: zod_1.z.enum(['HIGH', 'MEDIUM', 'LOW']).default('LOW'),
 });
 const ai = new genai_1.GoogleGenAI({ apiKey: env_1.env.GEMINI_API_KEY });
-const TREADMILL_PROMPT = `OCR màn hình máy chạy bộ. Trả về JSON:
+const TREADMILL_PROMPT = `OCR màn hình LED 7 thanh máy chạy bộ (như Impulse, thường lóa đỏ/nhấp nháy PWM). Đọc kỹ từng chữ số theo đúng nhãn CALORIES, TIME, DISTANCE.
+Quy tắc bắt buộc:
+- TIME mặc định là MM:SS (Phút:Giây), VD 20:54 -> 20.9 phút, 30:12 -> 30.2 phút. Chỉ tính là giờ nếu có đủ 3 cụm HH:MM:SS hoặc rõ ràng > 60 phút.
+- Đối chiếu chéo vật lý trước khi trả JSON: 1 km đi/chạy bộ tốn 3-25 phút và đốt 45-90 kcal.
+Trả về JSON:
 - isTreadmillScreen: true nếu là màn hình máy chạy bộ/cardio, ngược lại false.
-- calories: kcal (số >= 0, không rõ thì 0).
-- durationMinutes: phút (VD 30:30 -> 30.5, không có -> null).
+- calories: kcal (>= 0, không rõ -> 0).
+- durationMinutes: tổng phút (>= 0, không có -> null).
 - distanceKm: km (miles * 1.60934, làm tròn 2 số thập phân, không có -> null).
 - confidence: "HIGH" | "MEDIUM" | "LOW".`;
+function applyPhysicalSanityCheck(input) {
+    let needsReview = input.confidence === 'LOW';
+    let reviewWarning = input.confidence === 'LOW'
+        ? 'Ảnh hơi mờ, vui lòng kiểm tra lại số liệu.'
+        : null;
+    if (input.distanceKm !== null &&
+        input.distanceKm > 0 &&
+        input.durationMinutes !== null &&
+        input.durationMinutes > 0) {
+        const minutesPerKm = input.durationMinutes / input.distanceKm;
+        if ((input.distanceKm < 3 && input.durationMinutes > 60) ||
+            minutesPerKm > 30 ||
+            minutesPerKm < 2.5) {
+            needsReview = true;
+            reviewWarning = 'Ảnh hơi mờ, vui lòng kiểm tra lại thời gian.';
+        }
+    }
+    if (!reviewWarning &&
+        input.distanceKm !== null &&
+        input.distanceKm >= 0.3 &&
+        input.calories > 0) {
+        const kcalPerKm = input.calories / input.distanceKm;
+        if (kcalPerKm < 25 || kcalPerKm > 150) {
+            needsReview = true;
+            reviewWarning =
+                'Số liệu calo và quãng đường có vẻ lệch nhau, vui lòng kiểm tra lại.';
+        }
+    }
+    return {
+        ...input,
+        needsReview,
+        reviewWarning,
+    };
+}
 function extractStatusCode(error) {
     if (typeof error === 'object' &&
         error !== null &&
@@ -120,7 +158,7 @@ async function analyzeTreadmillImage(buffer, mimeType) {
         }
         const parsedJson = JSON.parse(stripJsonCodeFence(rawText));
         const validated = geminiResponseSchema.parse(parsedJson);
-        return {
+        return applyPhysicalSanityCheck({
             isTreadmillScreen: validated.isTreadmillScreen,
             calories: Math.round(validated.calories * 10) / 10,
             durationMinutes: validated.durationMinutes !== null
@@ -130,7 +168,7 @@ async function analyzeTreadmillImage(buffer, mimeType) {
                 ? Math.round(validated.distanceKm * 100) / 100
                 : null,
             confidence: validated.confidence,
-        };
+        });
     }
     catch (error) {
         const status = extractStatusCode(error);

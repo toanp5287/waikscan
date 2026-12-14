@@ -16,8 +16,12 @@ export function ScanPage() {
     uploadImage,
     resetResult,
     retryOriginalUpload,
+    saveScanEdits,
     result,
     isScanning,
+    isSavingEdits,
+    editsSaved,
+    editError,
     driveUploadStatus,
     driveUploadError,
     scanError,
@@ -83,6 +87,12 @@ export function ScanPage() {
             scan={result.scan}
             previewUrl={previewUrl}
             driveUploadStatus={driveUploadStatus}
+            needsReview={result.needsReview}
+            reviewWarning={result.reviewWarning}
+            isSavingEdits={isSavingEdits}
+            editsSaved={editsSaved}
+            editError={editError}
+            onSaveEdits={saveScanEdits}
             onScanAnother={handleScanAnother}
           />
         ) : (

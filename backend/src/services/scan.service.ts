@@ -63,6 +63,8 @@ export interface CreateScanResult {
   streak: PersonalStreakInfo;
   streakUpdate: ScanStreakUpdate;
   activatedSquadIds: string[];
+  needsReview: boolean;
+  reviewWarning: string | null;
 }
 
 export interface GetScansQuery {
@@ -180,6 +182,8 @@ export async function analyzeAndCreateScan(
       litSquads: streakResult.litSquads,
     },
     activatedSquadIds: streakResult.activatedSquadIds,
+    needsReview: analysis.needsReview,
+    reviewWarning: analysis.reviewWarning,
   };
 }
 
@@ -268,6 +272,8 @@ export async function createScan(
       litSquads: streakResult.litSquads,
     },
     activatedSquadIds: streakResult.activatedSquadIds,
+    needsReview: analysis.needsReview,
+    reviewWarning: analysis.reviewWarning,
   };
 }
 

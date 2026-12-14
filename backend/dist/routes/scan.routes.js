@@ -11,6 +11,7 @@ router.post('/analyze', upload_middleware_1.uploadMiddleware.single('image'), sc
 router.post('/upload-original', upload_middleware_1.uploadOriginalMiddleware.single('image'), scan_controller_1.uploadOriginalScanImageHandler);
 router.post('/', upload_middleware_1.uploadMiddleware.single('image'), scan_controller_1.createScanHandler);
 router.get('/', scan_controller_1.getScansHandler);
+router.patch('/:id', scan_controller_1.updateScanHandler);
 router.delete('/:id', scan_controller_1.deleteScanHandler);
 router.post('/:id/reactions', scanSocial_controller_1.toggleReactionHandler);
 router.post('/:id/comments', scanSocial_controller_1.addCommentHandler);

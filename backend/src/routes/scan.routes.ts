@@ -4,6 +4,7 @@ import {
   createScanHandler,
   deleteScanHandler,
   getScansHandler,
+  updateScanHandler,
   uploadOriginalScanImageHandler,
 } from '../controllers/scan.controller';
 import {
@@ -29,6 +30,7 @@ router.post(
 );
 router.post('/', uploadMiddleware.single('image'), createScanHandler);
 router.get('/', getScansHandler);
+router.patch('/:id', updateScanHandler);
 router.delete('/:id', deleteScanHandler);
 
 router.post('/:id/reactions', toggleReactionHandler);

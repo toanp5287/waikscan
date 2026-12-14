@@ -70,6 +70,8 @@ export interface CreateScanResult {
   streak: PersonalStreakInfo;
   streakUpdate: ScanStreakUpdate;
   activatedSquadIds: string[];
+  needsReview?: boolean;
+  reviewWarning?: string | null;
 }
 
 export interface ScanSummaryStats {

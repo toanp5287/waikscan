@@ -83,6 +83,8 @@ async function analyzeAndCreateScan(userId, aiFile, note) {
             litSquads: streakResult.litSquads,
         },
         activatedSquadIds: streakResult.activatedSquadIds,
+        needsReview: analysis.needsReview,
+        reviewWarning: analysis.reviewWarning,
     };
 }
 async function uploadOriginalScanImage(userId, scanId, originalFile) {
@@ -148,6 +150,8 @@ async function createScan(userId, file, note) {
             litSquads: streakResult.litSquads,
         },
         activatedSquadIds: streakResult.activatedSquadIds,
+        needsReview: analysis.needsReview,
+        reviewWarning: analysis.reviewWarning,
     };
 }
 function computeDailyStats(records) {

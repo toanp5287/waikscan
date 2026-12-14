@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { scanApi } from '../api/scan.api';
 import { QUERY_KEYS } from '../constants/config';
-import type { CreateScanResult } from '../types';
+import type { CreateScanResult, UpdateScanPayload } from '../types';
 import { extractErrorMessage } from '../utils/formatters';
 import { triggerHaptic } from '../utils/haptic.util';
 import { prepareDualScanImages } from '../utils/imageCompress';
@@ -22,6 +22,7 @@ export function useScanUpload() {
   const [driveUploadStatus, setDriveUploadStatus] =
     useState<OriginalDriveUploadStatus>('idle');
   const [driveUploadError, setDriveUploadError] = useState<string | null>(null);
+  const [editsSaved, setEditsSaved] = useState<boolean>(false);
   const activeScanIdRef = useRef<string | null>(null);
   const pendingOriginalRef = useRef<{
     scanId: string;
@@ -92,14 +93,51 @@ export function useScanUpload() {
     },
   });
 
+  const updateMutation = useMutation({
+    mutationFn: ({
+      scanId,
+      payload,
+    }: {
+      scanId: string;
+      payload: UpdateScanPayload;
+    }) => scanApi.updateScan(scanId, payload),
+    onSuccess: (updatedScan) => {
+      triggerHaptic([15, 30, 15]);
+      setLatestResult((prev) =>
+        prev && prev.scan.id === updatedScan.id
+          ? {
+              ...prev,
+              scan: updatedScan,
+              needsReview: false,
+              reviewWarning: null,
+            }
+          : prev
+      );
+      setEditsSaved(true);
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.SCANS });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.SQUAD_FEED });
+    },
+  });
+
+  const saveScanEdits = useCallback(
+    (payload: UpdateScanPayload) => {
+      if (!latestResult) return;
+      setEditsSaved(false);
+      updateMutation.mutate({ scanId: latestResult.scan.id, payload });
+    },
+    [latestResult, updateMutation]
+  );
+
   const uploadImage = useCallback(
     (file: File) => {
       setDriveUploadStatus('idle');
       setDriveUploadError(null);
+      setEditsSaved(false);
       pendingOriginalRef.current = null;
+      updateMutation.reset();
       uploadMutation.mutate(file);
     },
-    [uploadMutation]
+    [uploadMutation, updateMutation]
   );
 
   const resetResult = useCallback(() => {
@@ -108,15 +146,23 @@ export function useScanUpload() {
     setLatestResult(null);
     setDriveUploadStatus('idle');
     setDriveUploadError(null);
+    setEditsSaved(false);
     uploadMutation.reset();
-  }, [uploadMutation]);
+    updateMutation.reset();
+  }, [uploadMutation, updateMutation]);
 
   return {
     uploadImage,
     resetResult,
     retryOriginalUpload,
+    saveScanEdits,
     result: latestResult,
     isScanning: uploadMutation.isPending,
+    isSavingEdits: updateMutation.isPending,
+    editsSaved,
+    editError: updateMutation.error
+      ? extractErrorMessage(updateMutation.error)
+      : null,
     driveUploadStatus,
     driveUploadError,
     scanError: uploadMutation.error

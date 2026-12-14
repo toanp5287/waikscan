@@ -68,7 +68,8 @@ async function renderImageToJpegFile(
   width: number,
   height: number,
   quality: number,
-  fileName: string
+  fileName: string,
+  filter?: string
 ): Promise<File> {
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -81,6 +82,9 @@ async function renderImageToJpegFile(
 
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
+  if (filter) {
+    ctx.filter = filter;
+  }
   ctx.drawImage(image, 0, 0, width, height);
 
   const blob = await canvasToBlob(canvas, 'image/jpeg', quality);
@@ -126,7 +130,8 @@ export async function prepareDualScanImages(
       )
     : Promise.resolve(rawFile);
 
-  // 2. Tạo bản sao nhẹ tối ưu cho AI đọc số (max 960px, quality 0.72, ~100-150KB)
+  // 2. Tạo bản sao nhẹ tối ưu đọc LED 7 thanh cho AI (max 1024px, quality 0.82, tăng tương phản tách LED đỏ)
+  const LED_ENHANCE_FILTER = 'contrast(1.25) brightness(0.95)';
   const longestEdge = Math.max(naturalWidth, naturalHeight);
   const aiScale =
     longestEdge > IMAGE_CONFIG.AI_MAX_DIMENSION_PX
@@ -142,20 +147,22 @@ export async function prepareDualScanImages(
       aiWidth,
       aiHeight,
       quality,
-      `${baseName}_ai.jpg`
+      `${baseName}_ai.jpg`,
+      LED_ENHANCE_FILTER
     );
 
     while (
       file.size > IMAGE_CONFIG.AI_TARGET_BYTES &&
       quality > IMAGE_CONFIG.AI_MIN_QUALITY
     ) {
-      quality = Math.max(IMAGE_CONFIG.AI_MIN_QUALITY, quality - 0.08);
+      quality = Math.max(IMAGE_CONFIG.AI_MIN_QUALITY, quality - 0.06);
       file = await renderImageToJpegFile(
         image,
         aiWidth,
         aiHeight,
         quality,
-        `${baseName}_ai.jpg`
+        `${baseName}_ai.jpg`,
+        LED_ENHANCE_FILTER
       );
     }
 
