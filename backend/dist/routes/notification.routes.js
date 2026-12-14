@@ -5,6 +5,8 @@ const notification_controller_1 = require("../controllers/notification.controlle
 const auth_middleware_1 = require("../middlewares/auth.middleware");
 const router = (0, express_1.Router)();
 router.use(auth_middleware_1.authMiddleware);
+router.get('/unread', notification_controller_1.getUnreadNotificationsHandler);
+router.post('/mark-read', notification_controller_1.markNotificationsReadHandler);
 router.post('/subscribe', notification_controller_1.subscribePushHandler);
 router.post('/unsubscribe', notification_controller_1.unsubscribePushHandler);
 router.post('/test', notification_controller_1.testPushHandler);

@@ -3,8 +3,10 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.createTeamChallenge = createTeamChallenge;
 exports.getTeamChallenges = getTeamChallenges;
 exports.deleteTeamChallenge = deleteTeamChallenge;
+exports.checkAndCompleteChallengesForUserTeams = checkAndCompleteChallengesForUserTeams;
 const prisma_1 = require("../config/prisma");
 const appError_1 = require("../utils/appError");
+const notification_service_1 = require("./notification.service");
 const MAX_ACTIVE_CHALLENGES_PER_TEAM = 3;
 const MAX_CHALLENGES_RETURNED = 10;
 function roundMetricValue(value, metricType) {
@@ -33,6 +35,7 @@ async function createTeamChallenge(userId, teamId, input) {
         where: { id: teamId },
         select: {
             id: true,
+            name: true,
             ownerId: true,
             members: {
                 select: {
@@ -91,6 +94,15 @@ async function createTeamChallenge(userId, teamId, input) {
             status: 'ACTIVE',
         },
     });
+    const creatorName = squad.members.find((m) => m.userId === userId)?.user.name ||
+        'Một thành viên';
+    void (0, notification_service_1.notifyTeamMembers)({
+        teamId,
+        excludeUserId: userId,
+        type: 'CHALLENGE_CREATED',
+        title: 'Thử thách mới!',
+        message: `${creatorName} vừa tạo thử thách: ${created.title}.`,
+    });
     const contributions = squad.members.map((m) => ({
         userId: m.user.id,
         name: m.user.name,
@@ -120,6 +132,7 @@ async function getTeamChallenges(userId, teamId) {
         where: { id: teamId },
         select: {
             id: true,
+            name: true,
             ownerId: true,
             members: {
                 select: {
@@ -218,6 +231,14 @@ async function getTeamChallenges(userId, teamId) {
                 where: { id: ch.id },
                 data: { status: computedStatus },
             }));
+            if (computedStatus === 'COMPLETED' && currentDbStatus !== 'COMPLETED') {
+                void (0, notification_service_1.notifyTeamMembers)({
+                    teamId,
+                    type: 'CHALLENGE_COMPLETED',
+                    title: 'Hoàn thành thử thách 🏆',
+                    message: `Tổ đội ${squad.name} đã cán mốc ${ch.title}!`,
+                });
+            }
         }
         const contributions = squad.members
             .map((member) => {
@@ -287,4 +308,16 @@ async function deleteTeamChallenge(userId, teamId, challengeId) {
         where: { id: challengeId },
     });
     return { id: challengeId };
+}
+async function checkAndCompleteChallengesForUserTeams(userId) {
+    try {
+        const memberships = await prisma_1.prisma.squadMember.findMany({
+            where: { userId },
+            select: { squadId: true },
+        });
+        await Promise.all(memberships.map((m) => getTeamChallenges(userId, m.squadId)));
+    }
+    catch (error) {
+        console.error('[CheckChallengesAfterScan Error]', error);
+    }
 }

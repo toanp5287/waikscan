@@ -12,7 +12,9 @@ const cache_util_1 = require("../utils/cache.util");
 const date_util_1 = require("../utils/date.util");
 const gemini_service_1 = require("./gemini.service");
 const drive_service_1 = require("./drive.service");
+const notification_service_1 = require("./notification.service");
 const streak_service_1 = require("./streak.service");
+const teamChallenge_service_1 = require("./teamChallenge.service");
 const SCAN_RECORD_SELECT = {
     id: true,
     userId: true,
@@ -73,6 +75,8 @@ async function analyzeAndCreateScan(userId, aiFile, note) {
     });
     const streakResult = await (0, streak_service_1.updateStreaksAfterScan)(userId);
     await invalidateScanRelatedCaches(userId);
+    void (0, notification_service_1.notifyTeamsAfterUserScan)(userId, scan.distanceKm, scan.calories);
+    void (0, teamChallenge_service_1.checkAndCompleteChallengesForUserTeams)(userId);
     return {
         scan,
         streak: streakResult.personalStreak,
@@ -140,6 +144,8 @@ async function createScan(userId, file, note) {
     });
     const streakResult = await (0, streak_service_1.updateStreaksAfterScan)(userId);
     await invalidateScanRelatedCaches(userId);
+    void (0, notification_service_1.notifyTeamsAfterUserScan)(userId, scan.distanceKm, scan.calories);
+    void (0, teamChallenge_service_1.checkAndCompleteChallengesForUserTeams)(userId);
     return {
         scan,
         streak: streakResult.personalStreak,

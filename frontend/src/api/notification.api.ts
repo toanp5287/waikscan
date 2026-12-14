@@ -15,7 +15,37 @@ export interface SendPushSummary {
   removed: number;
 }
 
+export type AppNotificationType =
+  | 'TEAM_JOIN'
+  | 'CHALLENGE_CREATED'
+  | 'CHALLENGE_COMPLETED'
+  | 'TEAM_SCAN';
+
+export interface AppNotificationItem {
+  id: string;
+  userId: string;
+  type: AppNotificationType;
+  title: string;
+  message: string;
+  teamId: string | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
 export const notificationApi = {
+  async getUnread(): Promise<AppNotificationItem[]> {
+    const response = await axiosClient.get<ApiResponse<AppNotificationItem[]>>(
+      '/notifications/unread'
+    );
+    return response.data.data;
+  },
+
+  async markRead(ids?: string[]): Promise<{ updatedCount: number }> {
+    const response = await axiosClient.post<
+      ApiResponse<{ updatedCount: number }>
+    >('/notifications/mark-read', ids && ids.length > 0 ? { ids } : {});
+    return response.data.data;
+  },
   async subscribe(
     payload: PushSubscriptionPayload
   ): Promise<{ id: string; endpoint: string }> {

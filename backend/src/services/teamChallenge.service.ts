@@ -1,5 +1,6 @@
 import { prisma } from '../config/prisma';
 import { AppError } from '../utils/appError';
+import { notifyTeamMembers } from './notification.service';
 
 export type ChallengeMetricType = 'DISTANCE' | 'CALORIES' | 'WORKOUTS';
 export type ChallengeStatus = 'ACTIVE' | 'COMPLETED' | 'EXPIRED';
@@ -73,6 +74,7 @@ export async function createTeamChallenge(
     where: { id: teamId },
     select: {
       id: true,
+      name: true,
       ownerId: true,
       members: {
         select: {
@@ -144,6 +146,18 @@ export async function createTeamChallenge(
     },
   });
 
+  const creatorName =
+    squad.members.find((m) => m.userId === userId)?.user.name ||
+    'Một thành viên';
+
+  void notifyTeamMembers({
+    teamId,
+    excludeUserId: userId,
+    type: 'CHALLENGE_CREATED',
+    title: 'Thử thách mới!',
+    message: `${creatorName} vừa tạo thử thách: ${created.title}.`,
+  });
+
   const contributions: ChallengeContributionDTO[] = squad.members.map((m) => ({
     userId: m.user.id,
     name: m.user.name,
@@ -178,6 +192,7 @@ export async function getTeamChallenges(
     where: { id: teamId },
     select: {
       id: true,
+      name: true,
       ownerId: true,
       members: {
         select: {
@@ -290,6 +305,15 @@ export async function getTeamChallenges(
           data: { status: computedStatus },
         })
       );
+
+      if (computedStatus === 'COMPLETED' && currentDbStatus !== 'COMPLETED') {
+        void notifyTeamMembers({
+          teamId,
+          type: 'CHALLENGE_COMPLETED',
+          title: 'Hoàn thành thử thách 🏆',
+          message: `Tổ đội ${squad.name} đã cán mốc ${ch.title}!`,
+        });
+      }
     }
 
     const contributions: ChallengeContributionDTO[] = squad.members
@@ -380,4 +404,21 @@ export async function deleteTeamChallenge(
   });
 
   return { id: challengeId };
+}
+
+export async function checkAndCompleteChallengesForUserTeams(
+  userId: string
+): Promise<void> {
+  try {
+    const memberships = await prisma.squadMember.findMany({
+      where: { userId },
+      select: { squadId: true },
+    });
+
+    await Promise.all(
+      memberships.map((m) => getTeamChallenges(userId, m.squadId))
+    );
+  } catch (error: unknown) {
+    console.error('[CheckChallengesAfterScan Error]', error);
+  }
 }

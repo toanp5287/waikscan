@@ -14,11 +14,13 @@ import {
   deleteScanImageFromDrive,
   uploadScanImageToDrive,
 } from './drive.service';
+import { notifyTeamsAfterUserScan } from './notification.service';
 import {
   LitSquadInfo,
   PersonalStreakInfo,
   updateStreaksAfterScan,
 } from './streak.service';
+import { checkAndCompleteChallengesForUserTeams } from './teamChallenge.service';
 
 export interface ScanStreakUpdate extends PersonalStreakInfo {
   isStreakLitToday: boolean;
@@ -172,6 +174,9 @@ export async function analyzeAndCreateScan(
   const streakResult = await updateStreaksAfterScan(userId);
   await invalidateScanRelatedCaches(userId);
 
+  void notifyTeamsAfterUserScan(userId, scan.distanceKm, scan.calories);
+  void checkAndCompleteChallengesForUserTeams(userId);
+
   return {
     scan,
     streak: streakResult.personalStreak,
@@ -261,6 +266,9 @@ export async function createScan(
 
   const streakResult = await updateStreaksAfterScan(userId);
   await invalidateScanRelatedCaches(userId);
+
+  void notifyTeamsAfterUserScan(userId, scan.distanceKm, scan.calories);
+  void checkAndCompleteChallengesForUserTeams(userId);
 
   return {
     scan,

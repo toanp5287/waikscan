@@ -3,6 +3,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.subscribePushHandler = subscribePushHandler;
 exports.unsubscribePushHandler = unsubscribePushHandler;
 exports.testPushHandler = testPushHandler;
+exports.getUnreadNotificationsHandler = getUnreadNotificationsHandler;
+exports.markNotificationsReadHandler = markNotificationsReadHandler;
 exports.dailyWorkoutReminderCronHandler = dailyWorkoutReminderCronHandler;
 const zod_1 = require("zod");
 const env_1 = require("../config/env");
@@ -17,6 +19,9 @@ const subscribeBodySchema = zod_1.z.object({
 });
 const unsubscribeBodySchema = zod_1.z.object({
     endpoint: zod_1.z.string().url('Endpoint không hợp lệ.').optional(),
+});
+const markReadBodySchema = zod_1.z.object({
+    ids: zod_1.z.array(zod_1.z.string().min(1)).max(100).optional(),
 });
 async function subscribePushHandler(req, res, next) {
     try {
@@ -64,6 +69,39 @@ async function testPushHandler(req, res, next) {
                 ? 'Đã gửi thông báo thử nghiệm tới thiết bị của bạn.'
                 : 'Không thể gửi thông báo tới thiết bị đã đăng ký. Vui lòng bật lại thông báo.',
             data: summary,
+        });
+    }
+    catch (error) {
+        next(error);
+    }
+}
+async function getUnreadNotificationsHandler(req, res, next) {
+    try {
+        if (!req.userId) {
+            throw new appError_1.AppError('Vui lòng đăng nhập để tiếp tục.', 401);
+        }
+        const notifications = await (0, notification_service_1.getUnreadNotifications)(req.userId);
+        res.status(200).json({
+            success: true,
+            message: 'Lấy danh sách thông báo chưa đọc thành công.',
+            data: notifications,
+        });
+    }
+    catch (error) {
+        next(error);
+    }
+}
+async function markNotificationsReadHandler(req, res, next) {
+    try {
+        if (!req.userId) {
+            throw new appError_1.AppError('Vui lòng đăng nhập để tiếp tục.', 401);
+        }
+        const { ids } = markReadBodySchema.parse(req.body ?? {});
+        const result = await (0, notification_service_1.markNotificationsAsRead)(req.userId, ids);
+        res.status(200).json({
+            success: true,
+            message: 'Đã đánh dấu thông báo đã đọc.',
+            data: result,
         });
     }
     catch (error) {

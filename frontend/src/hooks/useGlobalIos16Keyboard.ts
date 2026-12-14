@@ -2,31 +2,36 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   allowsDecimalInput,
+  getInputContextKind,
   getVirtualKeyboardMode,
   isEditableTextElement,
   setReactInputValue,
+  shouldAutoCapitalize,
   type EditableElement,
+  type InputContextKind,
   type VirtualKeyboardMode,
 } from '../utils/nativeInput';
 import { isIos16Standalone } from '../utils/pwa';
 
 export const GLOBAL_KEYBOARD_ATTR = 'data-global-ios16-keyboard';
 
+const BACKSPACE_HOLD_DELAY_MS = 400;
+const BACKSPACE_REPEAT_INTERVAL_MS = 55;
+
 export interface UseGlobalIos16KeyboardResult {
   isEnabled: boolean;
   isOpen: boolean;
   mode: VirtualKeyboardMode;
+  contextKind: InputContextKind;
   allowDecimal: boolean;
-  previewValue: string;
-  placeholder: string;
   isShift: boolean;
   isSymbols: boolean;
   toggleShift: () => void;
   toggleSymbols: () => void;
-  insertText: (text: string) => void;
-  backspace: () => void;
-  clearAll: () => void;
-  pasteFromClipboard: () => Promise<void>;
+  insertChar: (char: string) => void;
+  insertSuggestion: (text: string) => void;
+  startBackspaceHold: () => void;
+  stopBackspaceHold: () => void;
   closeKeyboard: () => void;
 }
 
@@ -36,14 +41,38 @@ export function useGlobalIos16Keyboard(): UseGlobalIos16KeyboardResult {
 
   const [isOpen, setIsOpen] = useState(false);
   const [mode, setMode] = useState<VirtualKeyboardMode>('text');
+  const [contextKind, setContextKind] = useState<InputContextKind>('general');
   const [allowDecimal, setAllowDecimal] = useState(false);
-  const [previewValue, setPreviewValue] = useState('');
-  const [placeholder, setPlaceholder] = useState('');
   const [isShift, setIsShift] = useState(false);
   const [isSymbols, setIsSymbols] = useState(false);
 
   const activeElRef = useRef<EditableElement | null>(null);
   const previousInputModeRef = useRef<string | null>(null);
+  const contextKindRef = useRef<InputContextKind>('general');
+  const modeRef = useRef<VirtualKeyboardMode>('text');
+  const allowDecimalRef = useRef<boolean>(false);
+  const isShiftRef = useRef<boolean>(false);
+
+  const backspaceTimeoutRef = useRef<number | null>(null);
+  const backspaceIntervalRef = useRef<number | null>(null);
+
+  const stopBackspaceHold = useCallback(() => {
+    if (backspaceTimeoutRef.current !== null) {
+      window.clearTimeout(backspaceTimeoutRef.current);
+      backspaceTimeoutRef.current = null;
+    }
+    if (backspaceIntervalRef.current !== null) {
+      window.clearInterval(backspaceIntervalRef.current);
+      backspaceIntervalRef.current = null;
+    }
+  }, []);
+
+  const syncShiftState = useCallback((nextShift: boolean) => {
+    if (isShiftRef.current !== nextShift) {
+      isShiftRef.current = nextShift;
+      setIsShift(nextShift);
+    }
+  }, []);
 
   const restorePreviousInputMode = useCallback(() => {
     const el = activeElRef.current;
@@ -57,6 +86,7 @@ export function useGlobalIos16Keyboard(): UseGlobalIos16KeyboardResult {
   }, []);
 
   const closeKeyboard = useCallback(() => {
+    stopBackspaceHold();
     restorePreviousInputMode();
     const el = activeElRef.current;
     activeElRef.current = null;
@@ -64,9 +94,9 @@ export function useGlobalIos16Keyboard(): UseGlobalIos16KeyboardResult {
       el.blur();
     }
     setIsOpen(false);
-    setIsShift(false);
+    syncShiftState(false);
     setIsSymbols(false);
-  }, [restorePreviousInputMode]);
+  }, [restorePreviousInputMode, stopBackspaceHold, syncShiftState]);
 
   const activateForElement = useCallback(
     (el: EditableElement) => {
@@ -75,6 +105,7 @@ export function useGlobalIos16Keyboard(): UseGlobalIos16KeyboardResult {
       }
 
       const nextMode = getVirtualKeyboardMode(el);
+      const nextContext = getInputContextKind(el);
       const nextDecimal = allowsDecimalInput(el);
 
       if (activeElRef.current !== el) {
@@ -83,21 +114,24 @@ export function useGlobalIos16Keyboard(): UseGlobalIos16KeyboardResult {
       }
 
       activeElRef.current = el;
+      modeRef.current = nextMode;
+      contextKindRef.current = nextContext;
+      allowDecimalRef.current = nextDecimal;
+
       setMode(nextMode);
+      setContextKind(nextContext);
       setAllowDecimal(nextDecimal);
-      setPreviewValue(el.value);
-      setPlaceholder(el.placeholder || 'Nhập nội dung...');
       setIsSymbols(false);
+      syncShiftState(shouldAutoCapitalize(el.value, nextContext));
       setIsOpen(true);
 
       window.setTimeout(() => {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 80);
+      }, 60);
     },
-    [restorePreviousInputMode]
+    [restorePreviousInputMode, syncShiftState]
   );
 
-  // Đóng bàn phím khi chuyển trang
   useEffect(() => {
     if (isOpen) {
       closeKeyboard();
@@ -105,19 +139,23 @@ export function useGlobalIos16Keyboard(): UseGlobalIos16KeyboardResult {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
-  // Chừa khoảng trống đáy để nội dung cuộn lên trên bàn phím
+  useEffect(() => {
+    return () => {
+      stopBackspaceHold();
+    };
+  }, [stopBackspaceHold]);
+
   useEffect(() => {
     if (!isEnabled || !isOpen) {
       return;
     }
     const prevPadding = document.body.style.paddingBottom;
-    document.body.style.paddingBottom = '300px';
+    document.body.style.paddingBottom = '276px';
     return () => {
       document.body.style.paddingBottom = prevPadding;
     };
   }, [isEnabled, isOpen]);
 
-  // Tự động bắt sự kiện chạm / focus trên mọi <input> & <textarea>
   useEffect(() => {
     if (!isEnabled) {
       return;
@@ -156,90 +194,114 @@ export function useGlobalIos16Keyboard(): UseGlobalIos16KeyboardResult {
     };
   }, [activateForElement, closeKeyboard, isEnabled]);
 
-  const applyValue = useCallback((nextValue: string) => {
-    const el = activeElRef.current;
-    if (!el || !el.isConnected) {
-      closeKeyboard();
-      return;
-    }
-    setReactInputValue(el, nextValue);
-    setPreviewValue(el.value);
-  }, [closeKeyboard]);
+  const applyValue = useCallback(
+    (nextValue: string) => {
+      const el = activeElRef.current;
+      if (!el || !el.isConnected) {
+        closeKeyboard();
+        return;
+      }
+      setReactInputValue(el, nextValue);
+      syncShiftState(shouldAutoCapitalize(el.value, contextKindRef.current));
+    },
+    [closeKeyboard, syncShiftState]
+  );
 
-  const insertText = useCallback(
+  const insertChar = useCallback(
     (rawChar: string) => {
       const el = activeElRef.current;
       if (!el) return;
 
       const current = el.value;
-      if (mode === 'numeric') {
-        if (rawChar === '.' && (!allowDecimal || current.includes('.'))) {
+      if (modeRef.current === 'numeric') {
+        if (
+          rawChar === '.' &&
+          (!allowDecimalRef.current || current.includes('.'))
+        ) {
           return;
         }
         applyValue(current + rawChar);
         return;
       }
 
-      const charToInsert = isShift ? rawChar.toUpperCase() : rawChar;
-      applyValue(current + charToInsert);
-      if (isShift) {
-        setIsShift(false);
-      }
+      const charToInsert = isShiftRef.current
+        ? rawChar.toUpperCase()
+        : rawChar;
+      const nextValue = current + charToInsert;
+      setReactInputValue(el, nextValue);
+      syncShiftState(shouldAutoCapitalize(el.value, contextKindRef.current));
     },
-    [allowDecimal, applyValue, isShift, mode]
+    [applyValue, syncShiftState]
   );
 
-  const backspace = useCallback(() => {
+  const insertSuggestion = useCallback(
+    (text: string) => {
+      const el = activeElRef.current;
+      if (!el) return;
+
+      const current = el.value;
+      if (modeRef.current === 'numeric') {
+        applyValue(text);
+        return;
+      }
+
+      if (contextKindRef.current === 'email') {
+        if (text === '@gmail.com' && current.includes('@')) {
+          const localPart = current.slice(0, current.indexOf('@'));
+          applyValue(localPart ? `${localPart}@gmail.com` : current);
+          return;
+        }
+        applyValue(current + text);
+        return;
+      }
+
+      const needsSpace =
+        current.length > 0 && !current.endsWith(' ') && !text.startsWith('.');
+      applyValue(`${current}${needsSpace ? ' ' : ''}${text}`);
+    },
+    [applyValue]
+  );
+
+  const backspaceOnce = useCallback(() => {
     const el = activeElRef.current;
-    if (!el) return;
+    if (!el || el.value.length === 0) return;
     applyValue(el.value.slice(0, -1));
   }, [applyValue]);
 
-  const clearAll = useCallback(() => {
-    applyValue('');
-  }, [applyValue]);
+  const startBackspaceHold = useCallback(() => {
+    stopBackspaceHold();
+    backspaceOnce();
 
-  const pasteFromClipboard = useCallback(async () => {
-    if (!navigator.clipboard?.readText || !activeElRef.current) {
-      return;
-    }
-    try {
-      const text = await navigator.clipboard.readText();
-      if (!text) return;
-      const sanitized =
-        mode === 'numeric'
-          ? text.replace(allowDecimal ? /[^0-9.]/g : /\D/g, '')
-          : text;
-      applyValue(activeElRef.current.value + sanitized);
-    } catch {
-      // Bỏ qua nếu iOS từ chối quyền đọc clipboard
-    }
-  }, [allowDecimal, applyValue, mode]);
+    backspaceTimeoutRef.current = window.setTimeout(() => {
+      backspaceIntervalRef.current = window.setInterval(() => {
+        backspaceOnce();
+      }, BACKSPACE_REPEAT_INTERVAL_MS);
+    }, BACKSPACE_HOLD_DELAY_MS);
+  }, [backspaceOnce, stopBackspaceHold]);
 
   const toggleShift = useCallback(() => {
-    setIsShift((prev) => !prev);
-  }, []);
+    syncShiftState(!isShiftRef.current);
+  }, [syncShiftState]);
 
   const toggleSymbols = useCallback(() => {
     setIsSymbols((prev) => !prev);
-    setIsShift(false);
-  }, []);
+    syncShiftState(false);
+  }, [syncShiftState]);
 
   return {
     isEnabled,
     isOpen,
     mode,
+    contextKind,
     allowDecimal,
-    previewValue,
-    placeholder,
     isShift,
     isSymbols,
     toggleShift,
     toggleSymbols,
-    insertText,
-    backspace,
-    clearAll,
-    pasteFromClipboard,
+    insertChar,
+    insertSuggestion,
+    startBackspaceHold,
+    stopBackspaceHold,
     closeKeyboard,
   };
 }

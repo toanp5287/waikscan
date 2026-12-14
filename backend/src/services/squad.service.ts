@@ -24,7 +24,7 @@ import {
   ScanReactionsSummary,
   summarizeScanReactions,
 } from './scanSocial.service';
-import { sendPushToGroupMembers } from './notification.service';
+import { notifyTeamMembers } from './notification.service';
 
 const INVITE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const INVITE_CODE_LENGTH = 6;
@@ -471,14 +471,13 @@ export async function joinSquadByCode(
   );
   const formatted = formatSquadDetail(updatedSquad, personalStatsMap);
 
-  // Gửi Web Push chạy nền cho các thành viên hiện tại, không chặn response API
-  void sendPushToGroupMembers({
-    groupId: formatted.id,
+  // Lưu thông báo trong app + gửi Web Push chạy nền cho các thành viên hiện tại
+  void notifyTeamMembers({
+    teamId: formatted.id,
     excludeUserId: userId,
-    title: '👋 Thành viên mới vào đội!',
-    body: `${joinedUserName} vừa gia nhập tổ đội ${formatted.name}. Cùng giữ lửa nhé!`,
-    url: `/squads/${formatted.id}`,
-    tag: `walkscan-squad-join-${formatted.id}-${userId}`,
+    type: 'TEAM_JOIN',
+    title: 'Thành viên mới gia nhập!',
+    message: `${joinedUserName} vừa tham gia tổ đội ${formatted.name}.`,
   });
 
   return formatted;

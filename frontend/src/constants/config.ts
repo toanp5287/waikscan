@@ -46,4 +46,5 @@ export const QUERY_KEYS = {
   SQUADS: ['squads'] as const,
   SQUAD_FEED: ['squad-feed'] as const,
   TEAM_CHALLENGES: ['team-challenges'] as const,
+  UNREAD_NOTIFICATIONS: ['notifications', 'unread'] as const,
 };

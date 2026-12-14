@@ -5,6 +5,10 @@ exports.removePushSubscription = removePushSubscription;
 exports.sendTestPushNotification = sendTestPushNotification;
 exports.sendDailyWorkoutReminders = sendDailyWorkoutReminders;
 exports.sendPushToGroupMembers = sendPushToGroupMembers;
+exports.notifyTeamMembers = notifyTeamMembers;
+exports.notifyTeamsAfterUserScan = notifyTeamsAfterUserScan;
+exports.getUnreadNotifications = getUnreadNotifications;
+exports.markNotificationsAsRead = markNotificationsAsRead;
 const env_1 = require("../config/env");
 const prisma_1 = require("../config/prisma");
 const appError_1 = require("../utils/appError");
@@ -257,4 +261,154 @@ async function sendPushToGroupMembers({ groupId, excludeUserId, title, body, url
         });
         return { sent: 0, failed: 0, removed: 0 };
     }
+}
+function normalizeNotificationType(raw) {
+    if (raw === 'TEAM_JOIN' ||
+        raw === 'CHALLENGE_CREATED' ||
+        raw === 'CHALLENGE_COMPLETED' ||
+        raw === 'TEAM_SCAN') {
+        return raw;
+    }
+    return 'TEAM_SCAN';
+}
+async function notifyTeamMembers({ teamId, excludeUserId, type, title, message, }) {
+    try {
+        const members = await prisma_1.prisma.squadMember.findMany({
+            where: {
+                squadId: teamId,
+                ...(excludeUserId ? { userId: { not: excludeUserId } } : {}),
+            },
+            select: { userId: true },
+        });
+        if (members.length === 0) {
+            return {
+                created: 0,
+                push: { sent: 0, failed: 0, removed: 0 },
+            };
+        }
+        const recipientIds = members.map((m) => m.userId);
+        await prisma_1.prisma.notification.createMany({
+            data: recipientIds.map((uid) => ({
+                userId: uid,
+                type,
+                title,
+                message,
+                teamId,
+            })),
+        });
+        if (!env_1.env.VAPID_PUBLIC_KEY.trim() || !env_1.env.VAPID_PRIVATE_KEY.trim()) {
+            return {
+                created: recipientIds.length,
+                push: { sent: 0, failed: 0, removed: 0 },
+            };
+        }
+        const subscriptions = await prisma_1.prisma.pushSubscription.findMany({
+            where: {
+                userId: { in: recipientIds },
+            },
+            select: {
+                id: true,
+                endpoint: true,
+                p256dh: true,
+                auth: true,
+            },
+        });
+        if (subscriptions.length === 0) {
+            return {
+                created: recipientIds.length,
+                push: { sent: 0, failed: 0, removed: 0 },
+            };
+        }
+        const webpush = await getWebPushClient();
+        const payload = {
+            title,
+            body: message,
+            message,
+            teamId,
+            url: `/squads/${teamId}`,
+            tag: `walkscan-${type.toLowerCase()}-${teamId}`,
+        };
+        const results = await Promise.all(subscriptions.map((sub) => sendToSingleSubscription(webpush, sub, payload)));
+        const push = results.reduce((acc, item) => ({
+            sent: acc.sent + (item.sent ? 1 : 0),
+            failed: acc.failed + (item.sent ? 0 : 1),
+            removed: acc.removed + (item.removed ? 1 : 0),
+        }), { sent: 0, failed: 0, removed: 0 });
+        return { created: recipientIds.length, push };
+    }
+    catch (error) {
+        console.error('[NotifyTeamMembers Error]', {
+            teamId,
+            type,
+            message: error instanceof Error ? error.message : 'Unknown error',
+        });
+        return {
+            created: 0,
+            push: { sent: 0, failed: 0, removed: 0 },
+        };
+    }
+}
+async function notifyTeamsAfterUserScan(userId, distanceKm, calories) {
+    try {
+        const user = await prisma_1.prisma.user.findUnique({
+            where: { id: userId },
+            select: {
+                name: true,
+                memberships: {
+                    select: { squadId: true },
+                },
+            },
+        });
+        if (!user || user.memberships.length === 0) {
+            return;
+        }
+        const metricSummary = distanceKm !== null && distanceKm > 0
+            ? `${Number.isInteger(distanceKm) ? distanceKm : distanceKm.toFixed(1)} km`
+            : `${Math.round(calories)} kcal`;
+        await Promise.all(user.memberships.map((m) => notifyTeamMembers({
+            teamId: m.squadId,
+            excludeUserId: userId,
+            type: 'TEAM_SCAN',
+            title: 'Đồng đội đã lên lịch!',
+            message: `${user.name} vừa hoàn thành buổi tập (${metricSummary}).`,
+        })));
+    }
+    catch (error) {
+        console.error('[NotifyTeamsAfterScan Error]', error);
+    }
+}
+async function getUnreadNotifications(userId) {
+    const rows = await prisma_1.prisma.notification.findMany({
+        where: {
+            userId,
+            isRead: false,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+        select: {
+            id: true,
+            userId: true,
+            type: true,
+            title: true,
+            message: true,
+            teamId: true,
+            isRead: true,
+            createdAt: true,
+        },
+    });
+    return rows.map((row) => ({
+        ...row,
+        type: normalizeNotificationType(row.type),
+    }));
+}
+async function markNotificationsAsRead(userId, ids) {
+    const result = await prisma_1.prisma.notification.updateMany({
+        where: {
+            userId,
+            isRead: false,
+            ...(ids && ids.length > 0 ? { id: { in: ids } } : {}),
+        },
+        data: { isRead: true },
+    });
+    return { updatedCount: result.count };
 }

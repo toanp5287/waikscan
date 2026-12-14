@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import {
+  getUnreadNotificationsHandler,
+  markNotificationsReadHandler,
   subscribePushHandler,
   testPushHandler,
   unsubscribePushHandler,
@@ -10,6 +12,8 @@ const router = Router();
 
 router.use(authMiddleware);
 
+router.get('/unread', getUnreadNotificationsHandler);
+router.post('/mark-read', markNotificationsReadHandler);
 router.post('/subscribe', subscribePushHandler);
 router.post('/unsubscribe', unsubscribePushHandler);
 router.post('/test', testPushHandler);

@@ -7,6 +7,8 @@ import {
 interface PushPayloadData {
   title?: string;
   body?: string;
+  message?: string;
+  teamId?: string;
   url?: string;
   tag?: string;
 }
@@ -91,8 +93,11 @@ sw.addEventListener('push', (event) => {
 
   const title = payload.title || 'WalkScan';
   const body =
-    payload.body || 'Hôm nay bạn chưa quét ảnh tập luyện. Mở WalkScan ngay nhé!';
-  const targetUrl = payload.url || '/';
+    payload.message ||
+    payload.body ||
+    'Hôm nay bạn chưa quét ảnh tập luyện. Mở WalkScan ngay nhé!';
+  const targetUrl =
+    payload.url || (payload.teamId ? `/squads/${payload.teamId}` : '/');
 
   event.waitUntil(
     sw.registration.showNotification(title, {
@@ -100,7 +105,7 @@ sw.addEventListener('push', (event) => {
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
       tag: payload.tag || 'walkscan-reminder',
-      data: { url: targetUrl },
+      data: { url: targetUrl, teamId: payload.teamId },
     })
   );
 });

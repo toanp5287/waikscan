@@ -2,7 +2,8 @@ import { lazy, Suspense } from 'react';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { GlobalIos16Keyboard } from './components/common/GlobalIos16Keyboard';
+import { Ios16VirtualKeyboard } from './components/common/Ios16VirtualKeyboard';
+import { NotificationListener } from './components/common/NotificationListener';
 import { ScanListSkeleton } from './components/common/ScanListSkeleton';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { PendingInviteManager } from './components/squad/PendingInviteModal';
@@ -58,7 +59,8 @@ export function App() {
         <BrowserRouter>
           <NativeAppBridge />
           <PendingInviteManager />
-          <GlobalIos16Keyboard />
+          <NotificationListener />
+          <Ios16VirtualKeyboard />
           <Suspense fallback={<PageFallback />}>
             <Routes>
               <Route path={ROUTES.LOGIN} element={<LoginPage />} />

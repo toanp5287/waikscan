@@ -298,14 +298,13 @@ async function joinSquadByCode(userId, inviteCode) {
     });
     const personalStatsMap = await computeMembersPersonalStreaks(updatedSquad.members.map((m) => m.userId));
     const formatted = formatSquadDetail(updatedSquad, personalStatsMap);
-    // Gửi Web Push chạy nền cho các thành viên hiện tại, không chặn response API
-    void (0, notification_service_1.sendPushToGroupMembers)({
-        groupId: formatted.id,
+    // Lưu thông báo trong app + gửi Web Push chạy nền cho các thành viên hiện tại
+    void (0, notification_service_1.notifyTeamMembers)({
+        teamId: formatted.id,
         excludeUserId: userId,
-        title: '👋 Thành viên mới vào đội!',
-        body: `${joinedUserName} vừa gia nhập tổ đội ${formatted.name}. Cùng giữ lửa nhé!`,
-        url: `/squads/${formatted.id}`,
-        tag: `walkscan-squad-join-${formatted.id}-${userId}`,
+        type: 'TEAM_JOIN',
+        title: 'Thành viên mới gia nhập!',
+        message: `${joinedUserName} vừa tham gia tổ đội ${formatted.name}.`,
     });
     return formatted;
 }

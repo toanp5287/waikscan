@@ -1,5 +1,6 @@
 export type EditableElement = HTMLInputElement | HTMLTextAreaElement;
 export type VirtualKeyboardMode = 'text' | 'numeric';
+export type InputContextKind = 'email' | 'team' | 'numeric' | 'general';
 
 const NON_TEXT_INPUT_TYPES = new Set([
   'file',
@@ -57,6 +58,57 @@ export function getVirtualKeyboardMode(
     }
   }
   return 'text';
+}
+
+export function getInputContextKind(el: EditableElement): InputContextKind {
+  if (getVirtualKeyboardMode(el) === 'numeric') {
+    return 'numeric';
+  }
+
+  if (el instanceof HTMLInputElement) {
+    const type = (el.type || '').toLowerCase();
+    const inputMode = (el.getAttribute('inputmode') || '').toLowerCase();
+    if (type === 'email' || inputMode === 'email') {
+      return 'email';
+    }
+  }
+
+  const hint = [
+    el.placeholder || '',
+    el.getAttribute('aria-label') || '',
+    el.name || '',
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  if (hint.includes('email') || hint.includes('gmail')) {
+    return 'email';
+  }
+
+  if (
+    hint.includes('đội') ||
+    hint.includes('nhóm') ||
+    hint.includes('thử thách') ||
+    hint.includes('50km') ||
+    hint.includes('tên')
+  ) {
+    return 'team';
+  }
+
+  return 'general';
+}
+
+export function shouldAutoCapitalize(
+  value: string,
+  contextKind: InputContextKind
+): boolean {
+  if (contextKind === 'email' || contextKind === 'numeric') {
+    return false;
+  }
+  if (value.length === 0) {
+    return true;
+  }
+  return /[.!?]\s+$/.test(value);
 }
 
 export function allowsDecimalInput(el: EditableElement): boolean {

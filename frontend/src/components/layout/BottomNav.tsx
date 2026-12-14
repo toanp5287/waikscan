@@ -4,8 +4,11 @@ import {
   User,
   UsersThree,
 } from '@phosphor-icons/react';
+import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router-dom';
-import { ROUTES } from '../../constants/config';
+import { notificationApi } from '../../api/notification.api';
+import { QUERY_KEYS, ROUTES } from '../../constants/config';
+import { useAuth } from '../../hooks/useAuth';
 import { triggerHaptic } from '../../utils/haptic.util';
 
 const NAV_ITEMS = [
@@ -16,41 +19,64 @@ const NAV_ITEMS = [
 ] as const;
 
 export function BottomNav() {
+  const { isAuthenticated } = useAuth();
+  const { data: unreadList } = useQuery({
+    queryKey: QUERY_KEYS.UNREAD_NOTIFICATIONS,
+    queryFn: notificationApi.getUnread,
+    enabled: isAuthenticated,
+    staleTime: 10_000,
+  });
+
+  const unreadCount = unreadList?.length ?? 0;
+
   return (
     <nav
       aria-label="Điều hướng chính"
       className="fixed bottom-0 inset-x-0 z-50 bg-[#0b1116]/92 backdrop-blur-xl border-t border-white/10 pt-1.5 pb-[max(8px,calc(env(safe-area-inset-bottom)-18px))]"
     >
       <div className="w-full max-w-md mx-auto px-3 grid grid-cols-4 items-center gap-1">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === ROUTES.HOME}
-            onClick={() => triggerHaptic(15)}
-            className={({ isActive }) =>
-              [
-                'active:scale-90 transition-transform duration-150 ease-out min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-2xl',
-                isActive
-                  ? 'bg-emerald-accent/15 border border-emerald-accent/30 text-emerald-accent'
-                  : 'text-on-surface-variant hover:text-on-surface border border-transparent',
-              ].join(' ')
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <Icon
-                  className="w-5 h-5"
-                  weight={isActive ? 'fill' : 'regular'}
-                  aria-hidden="true"
-                />
-                <span className="text-[11px] font-medium leading-4">
-                  {label}
-                </span>
-              </>
-            )}
-          </NavLink>
-        ))}
+        {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
+          const showBadge = to === ROUTES.SQUADS && unreadCount > 0;
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === ROUTES.HOME}
+              onClick={() => triggerHaptic(15)}
+              className={({ isActive }) =>
+                [
+                  'active:scale-90 transition-transform duration-150 ease-out min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-2xl',
+                  isActive
+                    ? 'bg-emerald-accent/15 border border-emerald-accent/30 text-emerald-accent'
+                    : 'text-on-surface-variant hover:text-on-surface border border-transparent',
+                ].join(' ')
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span className="relative inline-flex">
+                    <Icon
+                      className="w-5 h-5"
+                      weight={isActive ? 'fill' : 'regular'}
+                      aria-hidden="true"
+                    />
+                    {showBadge && (
+                      <span
+                        aria-label={`${unreadCount} thông báo chưa đọc`}
+                        className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold leading-none flex items-center justify-center shadow"
+                      >
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-[11px] font-medium leading-4">
+                    {label}
+                  </span>
+                </>
+              )}
+            </NavLink>
+          );
+        })}
       </div>
     </nav>
   );

@@ -2,6 +2,8 @@ import { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env';
 import {
+  getUnreadNotifications,
+  markNotificationsAsRead,
   removePushSubscription,
   sendDailyWorkoutReminders,
   sendTestPushNotification,
@@ -19,6 +21,10 @@ const subscribeBodySchema = z.object({
 
 const unsubscribeBodySchema = z.object({
   endpoint: z.string().url('Endpoint không hợp lệ.').optional(),
+});
+
+const markReadBodySchema = z.object({
+  ids: z.array(z.string().min(1)).max(100).optional(),
 });
 
 export async function subscribePushHandler(
@@ -86,6 +92,50 @@ export async function testPushHandler(
           ? 'Đã gửi thông báo thử nghiệm tới thiết bị của bạn.'
           : 'Không thể gửi thông báo tới thiết bị đã đăng ký. Vui lòng bật lại thông báo.',
       data: summary,
+    });
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
+export async function getUnreadNotificationsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!req.userId) {
+      throw new AppError('Vui lòng đăng nhập để tiếp tục.', 401);
+    }
+
+    const notifications = await getUnreadNotifications(req.userId);
+    res.status(200).json({
+      success: true,
+      message: 'Lấy danh sách thông báo chưa đọc thành công.',
+      data: notifications,
+    });
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
+export async function markNotificationsReadHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!req.userId) {
+      throw new AppError('Vui lòng đăng nhập để tiếp tục.', 401);
+    }
+
+    const { ids } = markReadBodySchema.parse(req.body ?? {});
+    const result = await markNotificationsAsRead(req.userId, ids);
+
+    res.status(200).json({
+      success: true,
+      message: 'Đã đánh dấu thông báo đã đọc.',
+      data: result,
     });
   } catch (error: unknown) {
     next(error);
