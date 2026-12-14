@@ -16,13 +16,18 @@ import {
   getStoredToken,
   setStoredToken,
 } from '../utils/storage';
+import {
+  GOOGLE_POPUP_BLOCKED,
+  GOOGLE_POPUP_CLOSED,
+  requestGooglePopupCode,
+} from '../utils/googleGsi';
 
 export interface AuthContextValue {
   user: UserProfile | null;
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  loginWithGoogle: () => void;
+  loginWithGoogle: () => Promise<void>;
   completeLogin: (accessToken: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -47,16 +52,34 @@ export function AuthProvider({ children }: AuthProviderProps) {
     queryFn: authApi.getMe,
     enabled: Boolean(token),
     retry: false,
-    staleTime: 60 * 1000,
+    staleTime: 5 * 60 * 1000,
   });
 
-  const loginWithGoogle = useCallback(() => {
+  const loginWithGoogle = useCallback(async () => {
     if (Capacitor.isNativePlatform()) {
       void Browser.open({ url: authApi.getGoogleLoginUrl('mobile') });
       return;
     }
-    window.location.assign(authApi.getGoogleLoginUrl());
-  }, []);
+
+    try {
+      const clientId = await authApi.getGoogleClientId();
+      const code = await requestGooglePopupCode(clientId);
+      const authResult = await authApi.loginWithGoogleCode(code);
+      setStoredToken(authResult.token);
+      setToken(authResult.token);
+      queryClient.setQueryData(QUERY_KEYS.ME, authResult.user);
+    } catch (error: unknown) {
+      if (error instanceof Error && error.message === GOOGLE_POPUP_CLOSED) {
+        return;
+      }
+      if (error instanceof Error && error.message === GOOGLE_POPUP_BLOCKED) {
+        window.location.assign(authApi.getGoogleLoginUrl());
+        return;
+      }
+      // Fallback sang redirect OAuth tiêu chuẩn nếu trình duyệt chặn GIS popup
+      window.location.assign(authApi.getGoogleLoginUrl());
+    }
+  }, [queryClient]);
 
   const completeLogin = useCallback(
     async (accessToken: string) => {

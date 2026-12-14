@@ -5,15 +5,36 @@ import {
   getCurrentUser,
   getGoogleAuthUrl,
   handleGoogleCallback,
+  handleGoogleCredentialLogin,
 } from '../services/auth.service';
 import { AppError } from '../utils/appError';
 
 const MOBILE_STATE_VALUE = 'platform=mobile';
 const MOBILE_DEEP_LINK_CALLBACK = 'walkscan://auth/callback';
+const SESSION_COOKIE_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000; // 90 ngày
 
 const callbackQuerySchema = z.object({
   code: z.string().min(1, 'Thiếu mã xác thực từ Google.'),
 });
+
+const googleDirectLoginSchema = z
+  .object({
+    credential: z.string().min(1).optional(),
+    code: z.string().min(1).optional(),
+  })
+  .refine((data) => Boolean(data.credential || data.code), {
+    message: 'Thiếu thông tin xác thực từ Google (credential hoặc code).',
+  });
+
+function setSessionCookie(res: Response, token: string): void {
+  res.cookie('walkscan_token', token, {
+    httpOnly: true,
+    secure: env.NODE_ENV === 'production',
+    sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
+    maxAge: SESSION_COOKIE_MAX_AGE_MS,
+    path: '/',
+  });
+}
 
 function buildAuthCallbackUrl(
   isMobile: boolean,
@@ -67,7 +88,44 @@ export async function googleCallback(
     const { code } = callbackQuerySchema.parse(req.query);
     const { token } = await handleGoogleCallback(code);
 
+    setSessionCookie(res, token);
     res.redirect(buildAuthCallbackUrl(isMobile, { token }));
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
+export function getGoogleClientConfig(
+  _req: Request,
+  res: Response
+): void {
+  res.status(200).json({
+    success: true,
+    message: 'Lấy cấu hình Google OAuth thành công.',
+    data: {
+      clientId: env.GOOGLE_CLIENT_ID,
+    },
+  });
+}
+
+export async function googleDirectLogin(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const body = googleDirectLoginSchema.parse(req.body ?? {});
+    const result = body.credential
+      ? await handleGoogleCredentialLogin(body.credential)
+      : await handleGoogleCallback(body.code as string, 'postmessage');
+
+    setSessionCookie(res, result.token);
+
+    res.status(200).json({
+      success: true,
+      message: 'Đăng nhập Google thành công.',
+      data: result,
+    });
   } catch (error: unknown) {
     next(error);
   }

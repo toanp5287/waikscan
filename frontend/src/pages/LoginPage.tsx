@@ -11,8 +11,10 @@ import {
 import { Navigate } from 'react-router-dom';
 import { GoogleGIcon } from '../components/common/BrandIcons';
 import { WalkMascot } from '../components/WalkMascot';
+import { authApi } from '../api/auth.api';
 import { ROUTES } from '../constants/config';
 import { useAuth } from '../hooks/useAuth';
+import { loadGoogleGsi } from '../utils/googleGsi';
 import { triggerHaptic } from '../utils/haptic.util';
 
 const LOCAL_BG_URL = '/images/treadmill-bg.jpg';
@@ -64,6 +66,13 @@ export function LoginPage() {
       setIsRedirecting(false);
     };
     window.addEventListener('pageshow', handlePageShow);
+
+    // Tải sẵn Google Identity Services & clientId để popup mở tức thì trong user gesture trên iOS Safari
+    if (!Capacitor.isNativePlatform()) {
+      void loadGoogleGsi().catch(() => {});
+      void authApi.getGoogleClientId().catch(() => {});
+    }
+
     return () => {
       window.removeEventListener('pageshow', handlePageShow);
     };
@@ -75,11 +84,15 @@ export function LoginPage() {
 
   const isNative = Capacitor.isNativePlatform();
 
-  const handleGoogleLogin = () => {
+  const handleGoogleLogin = async () => {
     if (isRedirecting) return;
     triggerHaptic(15);
     setIsRedirecting(true);
-    loginWithGoogle();
+    try {
+      await loginWithGoogle();
+    } finally {
+      setIsRedirecting(false);
+    }
   };
 
   return (
@@ -160,7 +173,7 @@ export function LoginPage() {
           <button
             type="button"
             disabled={isRedirecting}
-            onClick={handleGoogleLogin}
+            onClick={() => void handleGoogleLogin()}
             className="active:scale-95 transition-transform duration-150 ease-out google-cta-shadow min-h-[52px] w-full inline-flex items-center justify-center gap-3 rounded-full bg-primary-button text-on-primary-button px-6 py-4 text-[16px] font-semibold hover:opacity-95 disabled:opacity-75 disabled:pointer-events-none cursor-pointer"
           >
             {isRedirecting ? (
