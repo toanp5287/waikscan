@@ -210,8 +210,8 @@ export async function sendTestPushNotification(
   }
 
   const payload: PushNotificationPayload = {
-    title: 'WalkScan — Thông báo hoạt động tốt! ✅',
-    body: 'Bạn sẽ nhận được lời nhắc giữ chuỗi tập luyện hàng ngày trên thiết bị này.',
+    title: '🐾 Walky chào bạn! Thông báo đã sẵn sàng',
+    body: 'Walky sẽ nhắc bạn mỗi tối nếu quên quét ảnh máy chạy bộ để giữ lửa chuỗi nhé!',
     url: '/',
     tag: 'walkscan-test-reminder',
   };
@@ -278,14 +278,14 @@ export async function sendDailyWorkoutReminders(): Promise<DailyReminderSummary>
       const payload: PushNotificationPayload =
         user.currentStreak > 0
           ? {
-              title: `🔥 Chuỗi ${user.currentStreak} ngày sắp đứt!`,
-              body: 'Hôm nay bạn chưa quét ảnh tập luyện. Chụp ngay để giữ lửa nhé!',
+              title: `🔥 Walky nhắc nè: Chuỗi ${user.currentStreak} ngày sắp đứt rồi!`,
+              body: 'Chụp ảnh máy chạy bộ ngay hôm nay để cùng Walky giữ lửa nha!',
               url: '/',
               tag: `walkscan-daily-${todayVn}`,
             }
           : {
-              title: '🏃 Đến giờ vận động rồi!',
-              body: 'Hôm nay bạn chưa có buổi tập nào. Mở WalkScan để bắt đầu chuỗi mới nhé!',
+              title: '🐾 Walky đang chờ bạn vận động nè!',
+              body: 'Hôm nay chưa thấy buổi tập nào đâu. Mở WalkScan quét ảnh bắt đầu chuỗi mới nhé!',
               url: '/',
               tag: `walkscan-daily-${todayVn}`,
             };

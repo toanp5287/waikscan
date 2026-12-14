@@ -1,5 +1,6 @@
-import { Fire, Sparkle, Trophy, Warning } from '@phosphor-icons/react';
+import { Fire, Sparkle, Trophy } from '@phosphor-icons/react';
 import type { LitSquadInfo, PersonalStreakInfo } from '../../types';
+import { WalkMascot, type WalkMascotMood } from '../WalkMascot';
 
 interface StreakBannerProps {
   streak: PersonalStreakInfo;
@@ -14,12 +15,28 @@ export function StreakBanner({
 }: StreakBannerProps) {
   const isActive = streak.status === 'ACTIVE_TODAY';
   const isAtRisk = streak.status === 'AT_RISK';
+  const isBrokenWithHistory =
+    streak.status === 'BROKEN' && streak.longestStreak > 0;
+
+  const mascotMood: WalkMascotMood = isActive
+    ? 'fire'
+    : isBrokenWithHistory
+      ? 'sad'
+      : 'sweat';
+
+  const walkyHint = isActive
+    ? 'Walky tự hào quá! Hôm nay giữ lửa thành công'
+    : isAtRisk
+      ? 'Walky đang đợi ảnh quét hôm nay đó!'
+      : isBrokenWithHistory
+        ? 'Chuỗi vừa đứt về 0 — bắt đầu lại cùng Walky nhé!'
+        : 'Quét ảnh đầu tiên để cùng Walky mở chuỗi!';
 
   return (
     <div className="flex flex-col gap-2">
       <div
         className={[
-          'glass-card w-full rounded-[20px] px-4 py-3 flex items-center justify-between gap-3',
+          'glass-card w-full rounded-[20px] px-3.5 py-2.5 flex items-center justify-between gap-2.5',
           isActive
             ? 'border-calorie-orange/35 bg-calorie-orange/10'
             : isAtRisk
@@ -27,43 +44,16 @@ export function StreakBanner({
               : '',
         ].join(' ')}
       >
-        <div className="flex items-center gap-3 min-w-0">
-          <div
-            className={[
-              'w-10 h-10 rounded-xl flex items-center justify-center shrink-0',
-              isActive
-                ? 'bg-calorie-orange/20 border border-calorie-orange/40'
-                : isAtRisk
-                  ? 'bg-amber-500/20 border border-amber-400/40'
-                  : 'glass-icon-badge',
-            ].join(' ')}
-          >
-            {isAtRisk ? (
-              <Warning className="w-5 h-5 text-amber-400" weight="fill" />
-            ) : (
-              <Fire
-                weight={isActive ? 'fill' : 'regular'}
-                className={[
-                  'w-5 h-5',
-                  isActive
-                    ? 'text-calorie-orange flame-glow'
-                    : 'text-on-surface-variant',
-                ].join(' ')}
-              />
-            )}
-          </div>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <WalkMascot mood={mascotMood} size={52} />
           <div className="flex flex-col min-w-0">
             <span className="text-[15px] font-semibold text-on-surface tabular-nums">
               {streak.currentStreak > 0
                 ? `Chuỗi ${streak.currentStreak} ngày`
                 : 'Chưa có chuỗi'}
             </span>
-            <span className="text-[12px] text-on-surface-variant truncate">
-              {isActive
-                ? 'Đã giữ lửa hôm nay'
-                : isAtRisk
-                  ? 'Quét ngay hôm nay để giữ chuỗi'
-                  : 'Quét ảnh đầu tiên để bắt đầu chuỗi'}
+            <span className="text-[12px] text-on-surface-variant leading-snug line-clamp-2">
+              {walkyHint}
             </span>
           </div>
         </div>

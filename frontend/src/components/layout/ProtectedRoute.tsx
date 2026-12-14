@@ -2,11 +2,12 @@ import { Navigate, Outlet } from 'react-router-dom';
 import { ROUTES } from '../../constants/config';
 import { useAuth } from '../../hooks/useAuth';
 import { InstallPwaBanner } from '../common/InstallPwaBanner';
+import { SplashIntro } from '../common/SplashIntro';
 import { Spinner } from '../common/Spinner';
 import { BottomNav } from './BottomNav';
 
 export function ProtectedRoute() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
     return (
@@ -22,6 +23,7 @@ export function ProtectedRoute() {
 
   return (
     <div className="fixed inset-0 flex flex-col w-full overflow-hidden bg-background">
+      <SplashIntro streak={user?.streak} />
       <div
         className="pointer-events-none fixed inset-0 ambient-emerald-glow-top"
         aria-hidden="true"

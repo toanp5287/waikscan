@@ -9,10 +9,8 @@ import {
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import { Navigate } from 'react-router-dom';
-import {
-  GoogleGIcon,
-  WalkScanLogoIcon,
-} from '../components/common/BrandIcons';
+import { GoogleGIcon } from '../components/common/BrandIcons';
+import { WalkMascot } from '../components/WalkMascot';
 import { ROUTES } from '../constants/config';
 import { useAuth } from '../hooks/useAuth';
 import { triggerHaptic } from '../utils/haptic.util';
@@ -104,20 +102,24 @@ export function LoginPage() {
 
       <main className="relative z-10 flex-1 w-full max-w-md mx-auto overflow-y-auto overscroll-none flex flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top,0px)+16px)] pb-[calc(env(safe-area-inset-bottom,0px)*0.55+16px)] gap-6">
         <div className="flex flex-col gap-6 my-auto">
-          <section className="flex flex-col items-center text-center gap-3">
-            <div className="app-icon-glow w-20 h-20 rounded-[24px] flex items-center justify-center">
-              <WalkScanLogoIcon className="w-12 h-12 text-white" />
+          <section className="flex flex-col items-center text-center gap-2.5">
+            <div className="animate-mascot-pop">
+              <WalkMascot
+                mood="welcome"
+                size={100}
+                speechBubble="Chào bạn! Cùng Walky giữ lửa chạy bộ mỗi ngày nhé!"
+              />
             </div>
 
             <span className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-accent/15 border border-emerald-accent/35 text-[11px] font-semibold tracking-wide text-emerald-soft">
               AI Treadmill &amp; Calorie Tracker
             </span>
 
-            <div className="flex flex-col items-center gap-1.5">
-              <h1 className="text-[32px] leading-9 font-bold tracking-tight text-white">
+            <div className="flex flex-col items-center gap-1">
+              <h1 className="text-[30px] leading-9 font-bold tracking-tight text-white">
                 WalkScan
               </h1>
-              <p className="text-[13.5px] leading-relaxed text-white/75 max-w-[320px]">
+              <p className="text-[13px] leading-relaxed text-white/75 max-w-[320px]">
                 Chụp ảnh màn hình máy chạy bộ sau buổi tập — AI tự động trích
                 xuất Calo, quãng đường, thời gian và lưu lịch sử lên Google
                 Drive.
