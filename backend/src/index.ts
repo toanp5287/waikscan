@@ -28,10 +28,31 @@ app.use((_req, res, next) => {
   next();
 });
 
+const ALLOWED_ORIGINS = Array.from(
+  new Set(
+    [
+      'https://waikscan.vercel.app',
+      'http://localhost:5173',
+      env.FRONTEND_URL.replace(/\/+$/, ''),
+    ].filter(Boolean)
+  )
+);
+
 app.use(compression());
 app.use(
   cors({
-    origin: env.FRONTEND_URL,
+    origin: (origin, callback) => {
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      const normalized = origin.replace(/\/+$/, '');
+      if (ALLOWED_ORIGINS.includes(normalized)) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error(`Origin không được phép bởi CORS: ${origin}`));
+    },
     credentials: true,
     exposedHeaders: ['X-Response-Time'],
   })

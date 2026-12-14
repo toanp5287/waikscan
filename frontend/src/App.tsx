@@ -4,10 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ScanListSkeleton } from './components/common/ScanListSkeleton';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
-import { ROUTES } from './constants/config';
+import { GOOGLE_CLIENT_ID, ROUTES } from './constants/config';
 import { AuthProvider } from './context/AuthContext';
 import { useNativeApp } from './hooks/useNativeApp';
-import { AuthCallbackPage } from './pages/AuthCallbackPage';
 import { LoginPage } from './pages/LoginPage';
 import { ScanPage } from './pages/ScanPage';
 
@@ -50,47 +49,44 @@ function NativeAppBridge() {
   return null;
 }
 
-const GOOGLE_CLIENT_ID = (
-  (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || ''
-).trim();
-
 export function App() {
-  return (
-    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <BrowserRouter>
-            <NativeAppBridge />
-            <Suspense fallback={<PageFallback />}>
-              <Routes>
-                <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-                <Route
-                  path={ROUTES.AUTH_CALLBACK}
-                  element={<AuthCallbackPage />}
-                />
+  const appTree = (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <BrowserRouter>
+          <NativeAppBridge />
+          <Suspense fallback={<PageFallback />}>
+            <Routes>
+              <Route path={ROUTES.LOGIN} element={<LoginPage />} />
 
-                <Route element={<ProtectedRoute />}>
-                  <Route path={ROUTES.HOME} element={<ScanPage />} />
-                  <Route path={ROUTES.SQUADS} element={<SquadPage />} />
-                  <Route
-                    path={ROUTES.SQUAD_DETAIL}
-                    element={<SquadDetailPage />}
-                  />
-                  <Route path={ROUTES.HISTORY} element={<HistoryPage />} />
-                  <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
-                </Route>
-
+              <Route element={<ProtectedRoute />}>
+                <Route path={ROUTES.HOME} element={<ScanPage />} />
+                <Route path={ROUTES.SQUADS} element={<SquadPage />} />
                 <Route
-                  path="*"
-                  element={<Navigate to={ROUTES.HOME} replace />}
+                  path={ROUTES.SQUAD_DETAIL}
+                  element={<SquadDetailPage />}
                 />
-              </Routes>
-            </Suspense>
-          </BrowserRouter>
-        </AuthProvider>
-      </QueryClientProvider>
-    </GoogleOAuthProvider>
+                <Route path={ROUTES.HISTORY} element={<HistoryPage />} />
+                <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
+              </Route>
+
+              <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </AuthProvider>
+    </QueryClientProvider>
   );
+
+  if (GOOGLE_CLIENT_ID) {
+    return (
+      <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+        {appTree}
+      </GoogleOAuthProvider>
+    );
+  }
+
+  return appTree;
 }
 
 export default App;

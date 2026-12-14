@@ -1,6 +1,10 @@
 export const API_BASE_URL =
   import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
+export const GOOGLE_CLIENT_ID = (
+  (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || ''
+).trim();
+
 export const TOKEN_STORAGE_KEY = 'walkscan_access_token';
 export const PWA_DISMISSED_STORAGE_KEY = 'walkscan_pwa_install_dismissed';
 
@@ -34,7 +38,6 @@ export const ROUTES = {
   HISTORY: '/history',
   PROFILE: '/profile',
   LOGIN: '/login',
-  AUTH_CALLBACK: '/auth/callback',
 } as const;
 
 export const QUERY_KEYS = {

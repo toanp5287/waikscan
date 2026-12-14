@@ -1,13 +1,12 @@
 import {
   createContext,
   useCallback,
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { authApi, type GoogleCredentialPayload } from '../api/auth.api';
+import { authApi } from '../api/auth.api';
 import { QUERY_KEYS } from '../constants/config';
 import type { UserProfile } from '../types';
 import {
@@ -22,8 +21,6 @@ export interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   loginWithGoogleCode: (code: string) => Promise<void>;
-  loginWithGoogleToken: (payload: GoogleCredentialPayload) => Promise<void>;
-  completeLogin: (accessToken: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -57,72 +54,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Tự động kiểm tra lại phiên đăng nhập khi người dùng quay lại app (VD: vừa đăng nhập xong bên Safari)
-  const syncSessionFromServer = useCallback(async () => {
-    const stored = getStoredToken();
-    if (stored && stored !== token) {
-      setToken(stored);
-      await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ME });
-      return;
-    }
-
-    if (!stored) {
-      try {
-        const me = await authApi.getMe();
-        if (me.token) {
-          setStoredToken(me.token);
-          setToken(me.token);
-        }
-        queryClient.setQueryData(QUERY_KEYS.ME, me);
-      } catch {
-        // Chưa có phiên đăng nhập cookie trên trình duyệt
-      }
-    }
-  }, [token, queryClient]);
-
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        void syncSessionFromServer();
-      }
-    };
-    const handleFocus = () => {
-      void syncSessionFromServer();
-    };
-
-    window.addEventListener('focus', handleFocus);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => {
-      window.removeEventListener('focus', handleFocus);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [syncSessionFromServer]);
-
   const loginWithGoogleCode = useCallback(
     async (code: string) => {
       const result = await authApi.loginWithGoogleCode(code);
       setStoredToken(result.token);
       setToken(result.token);
       queryClient.setQueryData(QUERY_KEYS.ME, result.user);
-    },
-    [queryClient]
-  );
-
-  const loginWithGoogleToken = useCallback(
-    async (payload: GoogleCredentialPayload) => {
-      const result = await authApi.loginWithGoogleToken(payload);
-      setStoredToken(result.token);
-      setToken(result.token);
-      queryClient.setQueryData(QUERY_KEYS.ME, result.user);
-    },
-    [queryClient]
-  );
-
-  const completeLogin = useCallback(
-    async (accessToken: string) => {
-      setStoredToken(accessToken);
-      setToken(accessToken);
-      await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ME });
     },
     [queryClient]
   );
@@ -151,8 +88,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       isAuthenticated,
       isLoading,
       loginWithGoogleCode,
-      loginWithGoogleToken,
-      completeLogin,
       logout,
       refreshUser,
     }),
@@ -162,8 +97,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       isAuthenticated,
       isLoading,
       loginWithGoogleCode,
-      loginWithGoogleToken,
-      completeLogin,
       logout,
       refreshUser,
     ]

@@ -27,8 +27,7 @@ axiosClient.interceptors.response.use(
       clearStoredToken();
       if (
         typeof window !== 'undefined' &&
-        window.location.pathname !== ROUTES.LOGIN &&
-        window.location.pathname !== ROUTES.AUTH_CALLBACK
+        window.location.pathname !== ROUTES.LOGIN
       ) {
         window.location.assign(ROUTES.LOGIN);
       }

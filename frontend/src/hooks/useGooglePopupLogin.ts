@@ -4,10 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '../constants/config';
 import { useAuth } from './useAuth';
 
-const GOOGLE_DRIVE_FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
-const GOOGLE_CLIENT_ID = (
-  (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || ''
-).trim();
+const GOOGLE_OAUTH_SCOPE =
+  'openid email profile https://www.googleapis.com/auth/drive.file';
 
 export interface UseGooglePopupLoginResult {
   startGoogleLogin: () => void;
@@ -25,7 +23,7 @@ export function useGooglePopupLogin(): UseGooglePopupLoginResult {
   const triggerGoogleLogin = useGoogleLogin({
     flow: 'auth-code',
     ux_mode: 'popup',
-    scope: GOOGLE_DRIVE_FILE_SCOPE,
+    scope: GOOGLE_OAUTH_SCOPE,
     onSuccess: (codeResponse) => {
       if (!codeResponse.code) {
         setErrorMessage('Không nhận được mã xác thực từ Google.');
@@ -72,18 +70,13 @@ export function useGooglePopupLogin(): UseGooglePopupLoginResult {
         );
         return;
       }
-      setErrorMessage('Không thể mở cửa sổ đăng nhập Google. Vui lòng thử lại.');
+      setErrorMessage(
+        'Không thể mở cửa sổ đăng nhập Google. Vui lòng thử lại.'
+      );
     },
   });
 
   const startGoogleLogin = useCallback(() => {
-    if (!GOOGLE_CLIENT_ID) {
-      setErrorMessage(
-        'Ứng dụng chưa được cấu hình VITE_GOOGLE_CLIENT_ID cho đăng nhập Google.'
-      );
-      return;
-    }
-
     setErrorMessage(null);
     triggerGoogleLogin();
   }, [triggerGoogleLogin]);

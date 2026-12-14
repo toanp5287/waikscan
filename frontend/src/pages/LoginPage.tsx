@@ -7,13 +7,11 @@ import {
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import { Navigate } from 'react-router-dom';
+import { GooglePopupLoginButton } from '../components/auth/GooglePopupLoginButton';
 import { GoogleGIcon } from '../components/common/BrandIcons';
-import { Spinner } from '../components/common/Spinner';
 import { WalkMascot } from '../components/WalkMascot';
-import { ROUTES } from '../constants/config';
+import { GOOGLE_CLIENT_ID, ROUTES } from '../constants/config';
 import { useAuth } from '../hooks/useAuth';
-import { useGooglePopupLogin } from '../hooks/useGooglePopupLogin';
-import { triggerHaptic } from '../utils/haptic.util';
 
 const LOCAL_BG_URL = '/images/treadmill-bg.jpg';
 const FALLBACK_BG_URL =
@@ -56,7 +54,6 @@ const LOGIN_FEATURES: ReadonlyArray<LoginFeatureItem> = [
 
 export function LoginPage() {
   const { isAuthenticated } = useAuth();
-  const { startGoogleLogin, isSigningIn, errorMessage } = useGooglePopupLogin();
   const [bgSrc, setBgSrc] = useState<string>(LOCAL_BG_URL);
 
   if (isAuthenticated) {
@@ -138,41 +135,38 @@ export function LoginPage() {
         </div>
 
         <div className="flex flex-col items-center gap-3 shrink-0">
-          {errorMessage && (
-            <div
-              role="alert"
-              className="w-full rounded-2xl px-3.5 py-2.5 bg-red-500/15 border border-red-400/35 backdrop-blur-xl flex items-start gap-2.5 text-[12.5px] leading-relaxed text-red-200"
-            >
-              <WarningCircle
-                className="w-4 h-4 text-red-300 shrink-0 mt-0.5"
-                weight="fill"
-                aria-hidden="true"
-              />
-              <span>{errorMessage}</span>
+          {GOOGLE_CLIENT_ID ? (
+            <GooglePopupLoginButton />
+          ) : (
+            <div className="w-full flex flex-col items-center gap-3">
+              <div
+                role="alert"
+                className="w-full rounded-2xl px-3.5 py-2.5 bg-amber-500/15 border border-amber-400/35 backdrop-blur-xl flex items-start gap-2.5 text-[12.5px] leading-relaxed text-amber-200"
+              >
+                <WarningCircle
+                  className="w-4 h-4 text-amber-300 shrink-0 mt-0.5"
+                  weight="fill"
+                  aria-hidden="true"
+                />
+                <span>
+                  Ứng dụng chưa được cấu hình{' '}
+                  <code className="font-mono text-amber-100">
+                    VITE_GOOGLE_CLIENT_ID
+                  </code>
+                  . Vui lòng thiết lập biến môi trường để bật đăng nhập Google.
+                </span>
+              </div>
+
+              <button
+                type="button"
+                disabled
+                className="min-h-[52px] w-full inline-flex items-center justify-center gap-3 rounded-full bg-primary-button/50 text-on-primary-button/70 px-6 py-4 text-[16px] font-semibold cursor-not-allowed"
+              >
+                <GoogleGIcon className="w-5 h-5 shrink-0 opacity-70" />
+                <span>Đăng nhập bằng Google</span>
+              </button>
             </div>
           )}
-
-          <button
-            type="button"
-            disabled={isSigningIn}
-            onClick={() => {
-              triggerHaptic(15);
-              startGoogleLogin();
-            }}
-            className="active:scale-95 transition-transform duration-150 ease-out google-cta-shadow min-h-[52px] w-full inline-flex items-center justify-center gap-3 rounded-full bg-primary-button text-on-primary-button px-6 py-4 text-[16px] font-semibold hover:opacity-95 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
-          >
-            {isSigningIn ? (
-              <>
-                <Spinner size="sm" />
-                <span>Đang đăng nhập...</span>
-              </>
-            ) : (
-              <>
-                <GoogleGIcon className="w-5 h-5 shrink-0" />
-                <span>Đăng nhập bằng Google</span>
-              </>
-            )}
-          </button>
         </div>
       </main>
     </div>
