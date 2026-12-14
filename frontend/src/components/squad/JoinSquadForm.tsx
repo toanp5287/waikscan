@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { KeyRound } from 'lucide-react';
+import { Key } from '@phosphor-icons/react';
 import type { JoinSquadPayload } from '../../types';
 
 interface JoinSquadFormProps {
@@ -24,7 +24,7 @@ export function JoinSquadForm({ isJoining, onJoin }: JoinSquadFormProps) {
       className="glass-card rounded-[24px] p-4 flex flex-col gap-3"
     >
       <div className="flex items-center gap-2">
-        <KeyRound className="w-4 h-4 text-calorie-orange" />
+        <Key className="w-4 h-4 text-calorie-orange" weight="fill" />
         <h2 className="text-[15px] font-semibold text-on-surface">
           Tham gia bằng mã mời
         </h2>
@@ -43,7 +43,7 @@ export function JoinSquadForm({ isJoining, onJoin }: JoinSquadFormProps) {
         <button
           type="submit"
           disabled={isJoining || inviteCode.trim().length !== 6}
-          className="h-12 px-5 rounded-full bg-primary-button text-on-primary-button text-[14px] font-semibold transition-transform hover:opacity-95 active:scale-[0.98] disabled:opacity-40 shrink-0 cursor-pointer"
+          className="active:scale-90 transition-transform duration-150 ease-out h-12 px-5 rounded-full bg-primary-button text-on-primary-button text-[14px] font-semibold hover:opacity-95 disabled:opacity-40 shrink-0 cursor-pointer"
         >
           {isJoining ? '...' : 'Tham gia'}
         </button>

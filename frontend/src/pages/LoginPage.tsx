@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { Camera, HardDrive, Share, Sparkles, type LucideIcon } from 'lucide-react';
+import {
+  Camera,
+  Export,
+  HardDrives,
+  Sparkle,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
 import { Navigate } from 'react-router-dom';
 import {
   GoogleGIcon,
@@ -14,7 +20,7 @@ const FALLBACK_BG_URL =
   'https://images.unsplash.com/photo-1576678927484-cc907957088c?auto=format&fit=crop&w=1080&q=80';
 
 interface LoginFeatureItem {
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   title: string;
   description: string;
   badgeClass: string;
@@ -31,7 +37,7 @@ const LOGIN_FEATURES: ReadonlyArray<LoginFeatureItem> = [
     iconClass: 'text-white',
   },
   {
-    icon: Sparkles,
+    icon: Sparkle,
     title: '2. AI tự động đọc chỉ số & tính Calo',
     description:
       'Trích xuất chính xác Calo tiêu hao, thời gian và vận tốc trong vài giây.',
@@ -39,7 +45,7 @@ const LOGIN_FEATURES: ReadonlyArray<LoginFeatureItem> = [
     iconClass: 'text-[#7cd9a2]',
   },
   {
-    icon: HardDrive,
+    icon: HardDrives,
     title: '3. Lưu ảnh & ngày giờ lên Google Drive',
     description:
       'Tự động sao lưu ảnh chụp kèm nhật ký luyện tập theo tài khoản của bạn.',
@@ -137,7 +143,7 @@ export function LoginPage() {
           {!isNative && (
             <footer className="flex justify-center">
               <div className="glass-pill inline-flex items-center justify-center gap-2 rounded-full px-4 py-2">
-                <Share className="w-3.5 h-3.5 text-white/70" aria-hidden="true" />
+                <Export className="w-3.5 h-3.5 text-white/70" aria-hidden="true" />
                 <span className="text-[12px] font-medium text-white/75">
                   Mở Safari → Thêm vào Màn hình chính
                 </span>

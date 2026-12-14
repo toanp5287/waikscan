@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertCircle, ArrowLeft, Flame } from 'lucide-react';
+import { ArrowLeft, Fire, WarningCircle } from '@phosphor-icons/react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ImageLightboxModal } from '../components/common/ImageLightboxModal';
 import { ScanListSkeleton } from '../components/common/ScanListSkeleton';
@@ -63,16 +63,16 @@ export function SquadDetailPage() {
 
   return (
     <>
-      <header className="sticky top-0 z-20 w-full pt-safe bg-[#09090b]/85 backdrop-blur-md border-b border-white/5">
+      <header className="sticky top-0 z-20 w-full pt-[env(safe-area-inset-top)] bg-[#09090b]/80 backdrop-blur-xl border-b border-white/5">
         <div className="px-6 pt-4 pb-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => navigate(ROUTES.SQUADS)}
               aria-label="Quay lại danh sách tổ đội"
-              className="glass-pill w-10 h-10 rounded-full flex items-center justify-center text-on-background shrink-0 hover:bg-white/10 transition-colors cursor-pointer"
+              className="glass-pill active:scale-90 transition-transform duration-150 ease-out w-10 h-10 rounded-full flex items-center justify-center text-on-background shrink-0 hover:bg-white/10 cursor-pointer"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5" weight="bold" />
             </button>
             <div className="flex flex-col min-w-0">
               <h1 className="text-[19px] font-semibold text-on-background truncate">
@@ -83,7 +83,7 @@ export function SquadDetailPage() {
           </div>
           {feed && (
             <div className="glass-pill inline-flex items-center gap-1 rounded-full px-3 py-1.5 shrink-0">
-              <Flame className="w-4 h-4 text-calorie-orange flame-glow" />
+              <Fire className="w-4 h-4 text-calorie-orange flame-glow" weight="fill" />
               <span className="text-[13px] font-semibold text-on-surface tabular-nums">{feed.squad.currentStreak} ngày</span>
             </div>
           )}
@@ -104,7 +104,7 @@ export function SquadDetailPage() {
 
         {(error || socialError) && (
           <div className="rounded-2xl px-4 py-3 bg-error/15 border border-error/35 flex items-center gap-2.5 text-[13px] text-error">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+            <WarningCircle className="w-4 h-4 shrink-0" weight="fill" />
             <span>{socialError || error}</span>
           </div>
         )}

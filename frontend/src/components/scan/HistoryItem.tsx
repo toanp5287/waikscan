@@ -1,4 +1,4 @@
-import { CloudCheck, Trash2, ZoomIn } from 'lucide-react';
+import { CloudCheck, MagnifyingGlassPlus, Trash } from '@phosphor-icons/react';
 import type { ScanRecord } from '../../types';
 import {
   formatCalories,
@@ -42,7 +42,7 @@ export function HistoryItem({
           className="w-full h-full object-cover"
         />
         <span className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-          <ZoomIn className="w-4 h-4 text-white" />
+          <MagnifyingGlassPlus className="w-4 h-4 text-white" weight="bold" />
         </span>
       </button>
 
@@ -55,7 +55,7 @@ export function HistoryItem({
               : ''}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 bg-emerald-accent/15 border border-emerald-accent/30 shrink-0">
-            <CloudCheck className="w-3 h-3 text-emerald-accent" />
+            <CloudCheck className="w-3 h-3 text-emerald-accent" weight="fill" />
             <span className="text-[11px] font-medium text-emerald-soft">
               Drive
             </span>
@@ -76,9 +76,9 @@ export function HistoryItem({
         disabled={isDeleting}
         onClick={() => onRequestDelete(scan)}
         aria-label="Xóa bản ghi"
-        className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors shrink-0 disabled:opacity-40 cursor-pointer"
+        className="active:scale-90 transition-transform duration-150 ease-out w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-error/10 shrink-0 disabled:opacity-40 cursor-pointer"
       >
-        <Trash2 className="w-4 h-4" />
+        <Trash className="w-4 h-4" weight="regular" />
       </button>
     </article>
   );

@@ -1,3 +1,5 @@
+import { Drawer } from 'vaul';
+
 interface ConfirmModalProps {
   isOpen: boolean;
   title: string;
@@ -19,47 +21,51 @@ export function ConfirmModal({
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
-  if (!isOpen) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-6"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-modal-title"
+    <Drawer.Root
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open && !isLoading) {
+          onCancel();
+        }
+      }}
     >
-      <div className="glass-card w-full max-w-sm rounded-[24px] p-5 flex flex-col gap-4 bg-surface/95">
-        <div className="flex flex-col gap-1.5">
-          <h3
-            id="confirm-modal-title"
-            className="text-[17px] font-semibold text-on-surface"
-          >
-            {title}
-          </h3>
-          <p className="text-[13px] leading-[18px] text-on-surface-variant">
-            {description}
-          </p>
-        </div>
+      <Drawer.Portal>
+        <Drawer.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm will-change-transform transform-gpu" />
+        <Drawer.Content className="fixed bottom-0 left-0 right-0 z-50 mx-auto w-full max-w-md outline-none will-change-transform transform-gpu">
+          <div className="glass-card rounded-t-[28px] border-b-0 bg-surface/95 backdrop-blur-xl px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+20px)] flex flex-col gap-4">
+            <Drawer.Handle className="mx-auto w-10 h-1.5 rounded-full bg-white/25" />
 
-        <div className="grid grid-cols-2 gap-2.5 pt-1">
-          <button
-            type="button"
-            disabled={isLoading}
-            onClick={onCancel}
-            className="glass-pill h-11 rounded-full text-[14px] font-semibold text-on-surface-variant hover:text-on-surface transition-colors disabled:opacity-50"
-          >
-            {cancelLabel}
-          </button>
-          <button
-            type="button"
-            disabled={isLoading}
-            onClick={onConfirm}
-            className="h-11 rounded-full bg-error text-white text-[14px] font-semibold transition-opacity hover:opacity-90 active:scale-[0.98] disabled:opacity-50"
-          >
-            {isLoading ? 'Đang xử lý...' : confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>
+            <div className="flex flex-col gap-1.5 pt-1">
+              <Drawer.Title className="text-[18px] font-semibold text-on-surface">
+                {title}
+              </Drawer.Title>
+              <Drawer.Description className="text-[13px] leading-[19px] text-on-surface-variant">
+                {description}
+              </Drawer.Description>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={onCancel}
+                className="glass-pill active:scale-90 transition-transform duration-150 ease-out h-12 rounded-full text-[14px] font-semibold text-on-surface-variant hover:text-on-surface disabled:opacity-50 cursor-pointer"
+              >
+                {cancelLabel}
+              </button>
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={onConfirm}
+                className="active:scale-90 transition-transform duration-150 ease-out h-12 rounded-full bg-error text-white text-[14px] font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              >
+                {isLoading ? 'Đang xử lý...' : confirmLabel}
+              </button>
+            </div>
+          </div>
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
   );
 }

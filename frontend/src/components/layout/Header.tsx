@@ -1,4 +1,4 @@
-import { CloudCheck, LogOut } from 'lucide-react';
+import { CloudCheck, SignOut } from '@phosphor-icons/react';
 import type { UserProfile } from '../../types';
 import {
   formatVietnamDate,
@@ -17,7 +17,7 @@ export function Header({ user, onLogout }: HeaderProps) {
   const todayLabel = formatVietnamDate();
 
   return (
-    <header className="sticky top-0 z-20 w-full pt-safe bg-[#09090b]/85 backdrop-blur-md border-b border-white/5">
+    <header className="sticky top-0 z-20 w-full pt-[env(safe-area-inset-top)] bg-[#09090b]/80 backdrop-blur-xl border-b border-white/5">
       <div className="w-full px-6 pt-4 pb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
         {user.avatarUrl ? (
@@ -46,7 +46,11 @@ export function Header({ user, onLogout }: HeaderProps) {
 
       <div className="flex items-center gap-2 shrink-0">
         <div className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5">
-          <CloudCheck className="w-4 h-4 text-emerald-accent" aria-hidden="true" />
+          <CloudCheck
+            className="w-4 h-4 text-emerald-accent"
+            weight="fill"
+            aria-hidden="true"
+          />
           <span className="text-[12px] font-medium text-on-surface">Drive</span>
         </div>
 
@@ -55,9 +59,9 @@ export function Header({ user, onLogout }: HeaderProps) {
           onClick={onLogout}
           aria-label="Đăng xuất"
           title="Đăng xuất"
-          className="glass-pill w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error transition-colors"
+          className="glass-pill active:scale-90 transition-transform duration-150 ease-out w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error cursor-pointer"
         >
-          <LogOut className="w-4 h-4" aria-hidden="true" />
+          <SignOut className="w-4 h-4" weight="bold" aria-hidden="true" />
         </button>
       </div>
       </div>

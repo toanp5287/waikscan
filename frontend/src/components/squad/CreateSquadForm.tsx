@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Plus, Users } from 'lucide-react';
+import { Plus, UsersThree } from '@phosphor-icons/react';
 import type { CreateSquadPayload } from '../../types';
 
 interface CreateSquadFormProps {
@@ -36,7 +36,7 @@ export function CreateSquadForm({
       className="glass-card rounded-[24px] p-4 flex flex-col gap-3"
     >
       <div className="flex items-center gap-2">
-        <Users className="w-4 h-4 text-emerald-accent" />
+        <UsersThree className="w-4 h-4 text-emerald-accent" weight="fill" />
         <h2 className="text-[15px] font-semibold text-on-surface">
           Tạo tổ đội mới
         </h2>
@@ -60,7 +60,7 @@ export function CreateSquadForm({
             type="button"
             onClick={() => setMaxMembers(option.value)}
             className={[
-              'py-2 px-2 rounded-xl text-[12px] font-medium transition-colors cursor-pointer',
+              'active:scale-90 transition-transform duration-150 ease-out py-2 px-2 rounded-xl text-[12px] font-medium cursor-pointer',
               maxMembers === option.value
                 ? 'bg-emerald-accent/20 border border-emerald-accent/40 text-emerald-soft'
                 : 'glass-tile text-on-surface-variant hover:text-on-surface',
@@ -74,9 +74,9 @@ export function CreateSquadForm({
       <button
         type="submit"
         disabled={isCreating || name.trim().length < 2}
-        className="emerald-cta-glow h-12 rounded-full bg-emerald-accent text-on-emerald-accent text-[15px] font-semibold inline-flex items-center justify-center gap-2 transition-transform hover:opacity-95 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+        className="emerald-cta-glow active:scale-90 transition-transform duration-150 ease-out h-12 rounded-full bg-emerald-accent text-on-emerald-accent text-[15px] font-semibold inline-flex items-center justify-center gap-2 hover:opacity-95 disabled:opacity-50 cursor-pointer"
       >
-        <Plus className="w-4 h-4" />
+        <Plus className="w-4 h-4" weight="bold" />
         <span>{isCreating ? 'Đang tạo nhóm...' : 'Tạo nhóm & Lấy mã mời'}</span>
       </button>
     </form>

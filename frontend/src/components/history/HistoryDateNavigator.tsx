@@ -1,4 +1,4 @@
-import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarBlank, CaretLeft, CaretRight } from '@phosphor-icons/react';
 import type { HistoryViewMode } from '../../hooks/useScanHistory';
 
 interface HistoryDateNavigatorProps {
@@ -33,7 +33,7 @@ export function HistoryDateNavigator({
           type="button"
           onClick={() => onChangeViewMode('by-day')}
           className={[
-            'h-9 rounded-full text-[13px] font-semibold transition-colors cursor-pointer',
+            'active:scale-90 transition-transform duration-150 ease-out h-9 rounded-full text-[13px] font-semibold cursor-pointer',
             viewMode === 'by-day'
               ? 'bg-emerald-accent/20 border border-emerald-accent/40 text-emerald-soft'
               : 'text-on-surface-variant hover:text-on-surface',
@@ -45,7 +45,7 @@ export function HistoryDateNavigator({
           type="button"
           onClick={() => onChangeViewMode('all')}
           className={[
-            'h-9 rounded-full text-[13px] font-semibold transition-colors cursor-pointer',
+            'active:scale-90 transition-transform duration-150 ease-out h-9 rounded-full text-[13px] font-semibold cursor-pointer',
             viewMode === 'all'
               ? 'bg-emerald-accent/20 border border-emerald-accent/40 text-emerald-soft'
               : 'text-on-surface-variant hover:text-on-surface',
@@ -61,13 +61,13 @@ export function HistoryDateNavigator({
             type="button"
             onClick={onPrevDay}
             aria-label="Ngày trước"
-            className="w-10 h-10 rounded-full glass-tile flex items-center justify-center text-on-surface hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
+            className="active:scale-90 transition-transform duration-150 ease-out w-10 h-10 rounded-full glass-tile flex items-center justify-center text-on-surface hover:bg-white/10 cursor-pointer"
           >
-            <ChevronLeft className="w-5 h-5" />
+            <CaretLeft className="w-5 h-5" weight="bold" />
           </button>
 
           <label className="relative flex-1 min-h-[40px] flex items-center justify-center gap-2 rounded-full px-3 hover:bg-white/5 transition-colors cursor-pointer">
-            <Calendar className="w-4 h-4 text-emerald-accent shrink-0" />
+            <CalendarBlank className="w-4 h-4 text-emerald-accent shrink-0" weight="fill" />
             <span
               className={[
                 'text-[14px] font-semibold text-on-surface tabular-nums',
@@ -91,9 +91,9 @@ export function HistoryDateNavigator({
             disabled={!canGoNext}
             onClick={onNextDay}
             aria-label="Ngày sau"
-            className="w-10 h-10 rounded-full glass-tile flex items-center justify-center text-on-surface hover:bg-white/10 active:scale-95 transition-all disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+            className="active:scale-90 transition-transform duration-150 ease-out w-10 h-10 rounded-full glass-tile flex items-center justify-center text-on-surface hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
           >
-            <ChevronRight className="w-5 h-5" />
+            <CaretRight className="w-5 h-5" weight="bold" />
           </button>
         </div>
       )}

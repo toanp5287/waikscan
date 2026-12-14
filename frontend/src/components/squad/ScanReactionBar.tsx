@@ -1,4 +1,4 @@
-import { MessageCircle } from 'lucide-react';
+import { ChatCircle } from '@phosphor-icons/react';
 import type { ReactionType, ScanReactionsSummary } from '../../types';
 
 interface ScanReactionBarProps {
@@ -64,13 +64,17 @@ export function ScanReactionBar({
         onClick={onToggleComments}
         aria-expanded={isCommentsOpen}
         className={[
-          'h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-[12px] font-medium tabular-nums transition-colors cursor-pointer',
+          'active:scale-90 transition-transform duration-150 ease-out h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-[12px] font-medium tabular-nums cursor-pointer',
           isCommentsOpen
             ? 'bg-white/15 border border-white/20 text-on-surface'
             : 'bg-white/5 border border-white/10 text-on-surface-variant hover:text-on-surface',
         ].join(' ')}
       >
-        <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+        <ChatCircle
+          className="w-3.5 h-3.5"
+          weight={isCommentsOpen ? 'fill' : 'regular'}
+          aria-hidden="true"
+        />
         <span>{commentCount}</span>
       </button>
     </div>

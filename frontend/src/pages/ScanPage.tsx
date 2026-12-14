@@ -1,4 +1,4 @@
-import { AlertCircle } from 'lucide-react';
+import { WarningCircle } from '@phosphor-icons/react';
 import { Header } from '../components/layout/Header';
 import { CameraBox } from '../components/scan/CameraBox';
 import { ScanResultCard } from '../components/scan/ScanResultCard';
@@ -49,7 +49,7 @@ export function ScanPage() {
 
         {scanError && (
           <div className="rounded-2xl px-4 py-3 bg-error/15 border border-error/35 flex items-center gap-2.5 text-[13px] text-error">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+            <WarningCircle className="w-4 h-4 shrink-0" weight="fill" />
             <span>{scanError}</span>
           </div>
         )}

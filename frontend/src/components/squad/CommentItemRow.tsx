@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { Trash } from '@phosphor-icons/react';
 import type { ScanCommentItem } from '../../types';
 import {
   formatVietnamTime,
@@ -67,9 +67,9 @@ export function CommentItemRow({
           disabled={isDeleting}
           onClick={() => onDelete(comment.id)}
           aria-label="Xóa bình luận"
-          className="p-1 rounded-full text-on-surface-variant hover:text-error transition-colors shrink-0 cursor-pointer disabled:opacity-40"
+          className="active:scale-90 transition-transform duration-150 ease-out p-1 rounded-full text-on-surface-variant hover:text-error shrink-0 cursor-pointer disabled:opacity-40"
         >
-          <Trash2 className="w-3.5 h-3.5" />
+          <Trash className="w-3.5 h-3.5" weight="regular" />
         </button>
       )}
     </div>

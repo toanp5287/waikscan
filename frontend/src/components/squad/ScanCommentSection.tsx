@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { Send, X } from 'lucide-react';
+import { PaperPlaneTilt, X } from '@phosphor-icons/react';
 import type { ScanCommentItem } from '../../types';
 import { getShortFirstName } from '../../utils/formatters';
 import { CommentItemRow } from './CommentItemRow';
@@ -90,9 +90,9 @@ export function ScanCommentSection({
             type="button"
             onClick={() => setReplyingTo(null)}
             aria-label="Hủy trả lời"
-            className="p-0.5 rounded-full hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+            className="active:scale-90 transition-transform duration-150 ease-out p-0.5 rounded-full hover:bg-white/10 shrink-0 cursor-pointer"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-3.5 h-3.5" weight="bold" />
           </button>
         </div>
       )}
@@ -117,7 +117,7 @@ export function ScanCommentSection({
           aria-label="Gửi bình luận"
           className="tap-scale w-9 h-9 rounded-full bg-emerald-accent text-on-emerald-accent flex items-center justify-center shrink-0 transition-opacity hover:opacity-90 disabled:opacity-40 cursor-pointer"
         >
-          <Send className="w-4 h-4" />
+          <PaperPlaneTilt className="w-4 h-4" weight="fill" />
         </button>
       </form>
     </div>

@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Copy, Flame, LogOut } from 'lucide-react';
+import { CaretRight, Check, Copy, Fire, SignOut } from '@phosphor-icons/react';
 import type { SquadDetail } from '../../types';
 import { SquadMemberGrid } from './SquadMemberGrid';
 
@@ -57,15 +57,15 @@ export function SquadCard({
                 e.stopPropagation();
                 onCopyCode(squad.inviteCode);
               }}
-              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 bg-white/5 border border-white/10 hover:bg-white/10 transition-colors cursor-pointer"
+              className="active:scale-90 transition-transform duration-150 ease-out inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 bg-white/5 border border-white/10 hover:bg-white/10 cursor-pointer"
             >
               <span className="font-mono text-[12px] tracking-wider text-emerald-soft">
                 {squad.inviteCode}
               </span>
               {isCopied ? (
-                <Check className="w-3 h-3 text-emerald-accent" />
+                <Check className="w-3 h-3 text-emerald-accent" weight="bold" />
               ) : (
-                <Copy className="w-3 h-3 text-on-surface-variant" />
+                <Copy className="w-3 h-3 text-on-surface-variant" weight="regular" />
               )}
             </button>
             <span className="text-[12px] text-on-surface-variant tabular-nums">
@@ -83,7 +83,8 @@ export function SquadCard({
                 : 'glass-tile text-on-surface-variant',
             ].join(' ')}
           >
-            <Flame
+            <Fire
+              weight={squad.isCompletedToday ? 'fill' : 'regular'}
               className={[
                 'w-3.5 h-3.5',
                 squad.isCompletedToday ? 'text-calorie-orange flame-glow' : '',
@@ -102,12 +103,13 @@ export function SquadCard({
               onRequestLeave(squad);
             }}
             aria-label="Rời tổ đội"
-            className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors cursor-pointer"
+            className="active:scale-90 transition-transform duration-150 ease-out w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-error/10 cursor-pointer"
           >
-            <LogOut className="w-4 h-4" />
+            <SignOut className="w-4 h-4" weight="bold" />
           </button>
-          <ChevronRight
+          <CaretRight
             className="w-4 h-4 text-on-surface-variant shrink-0"
+            weight="bold"
             aria-hidden="true"
           />
         </div>

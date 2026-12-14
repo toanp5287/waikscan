@@ -1,4 +1,4 @@
-import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarBlank, CaretLeft, CaretRight } from '@phosphor-icons/react';
 
 interface SquadDateNavigatorProps {
   selectedDate: string;
@@ -27,13 +27,13 @@ export function SquadDateNavigator({
         type="button"
         onClick={onPrevDay}
         aria-label="Ngày trước"
-        className="w-10 h-10 rounded-full glass-tile flex items-center justify-center text-on-surface hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
+        className="active:scale-90 transition-transform duration-150 ease-out w-10 h-10 rounded-full glass-tile flex items-center justify-center text-on-surface hover:bg-white/10 cursor-pointer"
       >
-        <ChevronLeft className="w-5 h-5" />
+        <CaretLeft className="w-5 h-5" weight="bold" />
       </button>
 
       <label className="relative flex-1 min-h-[40px] flex items-center justify-center gap-2 rounded-full px-3 hover:bg-white/5 transition-colors cursor-pointer">
-        <Calendar className="w-4 h-4 text-emerald-accent shrink-0" />
+        <CalendarBlank className="w-4 h-4 text-emerald-accent shrink-0" weight="fill" />
         <span
           className={[
             'text-[14px] font-semibold text-on-surface tabular-nums',
@@ -57,9 +57,9 @@ export function SquadDateNavigator({
         disabled={!canGoNext}
         onClick={onNextDay}
         aria-label="Ngày sau"
-        className="w-10 h-10 rounded-full glass-tile flex items-center justify-center text-on-surface hover:bg-white/10 active:scale-95 transition-all disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+        className="active:scale-90 transition-transform duration-150 ease-out w-10 h-10 rounded-full glass-tile flex items-center justify-center text-on-surface hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
       >
-        <ChevronRight className="w-5 h-5" />
+        <CaretRight className="w-5 h-5" weight="bold" />
       </button>
     </div>
   );

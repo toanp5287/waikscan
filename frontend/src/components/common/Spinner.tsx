@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react';
+import { CircleNotch } from '@phosphor-icons/react';
 
 interface SpinnerProps {
   label?: string;
@@ -14,8 +14,9 @@ const SIZE_MAP = {
 export function Spinner({ label, size = 'md' }: SpinnerProps) {
   return (
     <div className="flex flex-col items-center justify-center gap-2.5 text-center">
-      <Loader2
+      <CircleNotch
         className={`${SIZE_MAP[size]} text-emerald-accent animate-spin`}
+        weight="bold"
         aria-hidden="true"
       />
       {label && (

@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { CheckCircle2, ChevronRight, Flame, LogOut, Share } from 'lucide-react';
+import {
+  CaretRight,
+  CheckCircle,
+  Export,
+  Fire,
+  SignOut,
+} from '@phosphor-icons/react';
 import { GoogleDriveIcon, GoogleGIcon } from '../components/common/BrandIcons';
 import { useAuth } from '../hooks/useAuth';
 import { useScanHistory } from '../hooks/useScanHistory';
@@ -21,7 +27,7 @@ export function ProfilePage() {
 
   return (
     <>
-      <header className="sticky top-0 z-20 w-full pt-safe bg-[#09090b]/85 backdrop-blur-md border-b border-white/5">
+      <header className="sticky top-0 z-20 w-full pt-[env(safe-area-inset-top)] bg-[#09090b]/80 backdrop-blur-xl border-b border-white/5">
         <div className="px-6 pt-4 pb-3">
           <h1 className="text-[24px] font-semibold tracking-tight text-on-background">Cá nhân</h1>
         </div>
@@ -55,7 +61,7 @@ export function ProfilePage() {
               {user.email}
             </p>
             <div className="mt-0.5 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 bg-emerald-accent/15 border border-emerald-accent/30">
-              <CheckCircle2 className="w-3 h-3 text-emerald-accent" />
+              <CheckCircle className="w-3 h-3 text-emerald-accent" weight="fill" />
               <span className="text-[12px] font-medium text-emerald-soft">
                 Đã liên kết Google
               </span>
@@ -82,7 +88,7 @@ export function ProfilePage() {
             <li className="flex items-center justify-between gap-2 px-4 py-3.5">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-9 h-9 rounded-xl bg-calorie-orange/15 border border-calorie-orange/30 flex items-center justify-center shrink-0">
-                  <Flame className="w-4 h-4 text-calorie-orange" />
+                  <Fire className="w-4 h-4 text-calorie-orange" weight="fill" />
                 </div>
                 <span className="text-[15px] text-on-surface truncate">
                   Tổng calo tích lũy
@@ -100,17 +106,17 @@ export function ProfilePage() {
             <button
               type="button"
               onClick={() => setShowPwaGuide((prev) => !prev)}
-              className="w-full flex items-center justify-between gap-2 px-4 py-3.5 text-left transition-colors hover:bg-white/5 cursor-pointer"
+              className="active:scale-90 transition-transform duration-150 ease-out w-full flex items-center justify-between gap-2 px-4 py-3.5 text-left hover:bg-white/5 cursor-pointer"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="glass-icon-badge w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
-                  <Share className="w-4 h-4 text-on-surface" />
+                  <Export className="w-4 h-4 text-on-surface" weight="regular" />
                 </div>
                 <span className="text-[15px] text-on-surface">
                   Hướng dẫn thêm ra Màn hình chính iPhone
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" />
+              <CaretRight className="w-4 h-4 text-on-surface-variant shrink-0" weight="bold" />
             </button>
 
             {showPwaGuide && (
@@ -123,11 +129,11 @@ export function ProfilePage() {
             <button
               type="button"
               onClick={logout}
-              className="w-full flex items-center justify-between gap-2 px-4 py-3.5 text-left transition-colors hover:bg-error/10 cursor-pointer"
+              className="active:scale-90 transition-transform duration-150 ease-out w-full flex items-center justify-between gap-2 px-4 py-3.5 text-left hover:bg-error/10 cursor-pointer"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-9 h-9 rounded-xl bg-error/15 border border-error/30 flex items-center justify-center shrink-0">
-                  <LogOut className="w-4 h-4 text-error" />
+                  <SignOut className="w-4 h-4 text-error" weight="bold" />
                 </div>
                 <span className="text-[15px] text-error font-medium">
                   Đăng xuất

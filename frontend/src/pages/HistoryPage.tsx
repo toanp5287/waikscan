@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertCircle, History } from 'lucide-react';
+import { ClockCounterClockwise, WarningCircle } from '@phosphor-icons/react';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { EmptyState } from '../components/common/EmptyState';
 import { ImageLightboxModal } from '../components/common/ImageLightboxModal';
@@ -49,7 +49,7 @@ export function HistoryPage() {
 
   return (
     <>
-      <header className="sticky top-0 z-20 w-full pt-safe bg-[#09090b]/85 backdrop-blur-md border-b border-white/5">
+      <header className="sticky top-0 z-20 w-full pt-[env(safe-area-inset-top)] bg-[#09090b]/80 backdrop-blur-xl border-b border-white/5">
         <div className="px-6 pt-4 pb-3 flex items-center justify-between gap-2">
           <h1 className="text-[24px] font-semibold tracking-tight text-on-background">Lịch sử quét</h1>
         </div>
@@ -73,7 +73,7 @@ export function HistoryPage() {
 
         {(error || deleteError) && (
           <div className="rounded-2xl px-4 py-3 bg-error/15 border border-error/35 flex items-center gap-2.5 text-[13px] text-error">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+            <WarningCircle className="w-4 h-4 shrink-0" weight="fill" />
             <span>{deleteError || error}</span>
           </div>
         )}
@@ -86,7 +86,7 @@ export function HistoryPage() {
             <ScanListSkeleton />
           ) : dailyGroups.length === 0 ? (
             <EmptyState
-              icon={<History className="w-6 h-6" />}
+              icon={<ClockCounterClockwise className="w-6 h-6" weight="regular" />}
               title={
                 viewMode === 'by-day'
                   ? `Không có buổi tập (${displayDateLabel})`

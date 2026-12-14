@@ -1,4 +1,4 @@
-import { AlertTriangle, Flame, Sparkles, Trophy } from 'lucide-react';
+import { Fire, Sparkle, Trophy, Warning } from '@phosphor-icons/react';
 import type { LitSquadInfo, PersonalStreakInfo } from '../../types';
 
 interface StreakBannerProps {
@@ -39,9 +39,10 @@ export function StreakBanner({
             ].join(' ')}
           >
             {isAtRisk ? (
-              <AlertTriangle className="w-5 h-5 text-amber-400" />
+              <Warning className="w-5 h-5 text-amber-400" weight="fill" />
             ) : (
-              <Flame
+              <Fire
+                weight={isActive ? 'fill' : 'regular'}
                 className={[
                   'w-5 h-5',
                   isActive
@@ -68,7 +69,7 @@ export function StreakBanner({
         </div>
 
         <div className="glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 shrink-0">
-          <Trophy className="w-3.5 h-3.5 text-emerald-accent" />
+          <Trophy className="w-3.5 h-3.5 text-emerald-accent" weight="fill" />
           <span className="text-[12px] font-medium text-on-surface tabular-nums">
             Max {streak.longestStreak}
           </span>
@@ -77,7 +78,7 @@ export function StreakBanner({
 
       {isPersonalStreakLitToday && (
         <div className="rounded-[16px] px-4 py-2.5 bg-calorie-orange/15 border border-calorie-orange/35 flex items-center gap-2.5">
-          <Flame className="w-4 h-4 text-calorie-orange flame-glow shrink-0" />
+          <Fire className="w-4 h-4 text-calorie-orange flame-glow shrink-0" weight="fill" />
           <p className="text-[13px] font-medium text-calorie-soft">
             Chuỗi cá nhân đã bật sáng! Bạn đạt chuỗi {streak.currentStreak} ngày
             liên tiếp.
@@ -90,7 +91,7 @@ export function StreakBanner({
           key={squad.id}
           className="rounded-[16px] px-4 py-2.5 bg-emerald-accent/15 border border-emerald-accent/35 flex items-center gap-2.5"
         >
-          <Sparkles className="w-4 h-4 text-emerald-accent shrink-0" />
+          <Sparkle className="w-4 h-4 text-emerald-accent shrink-0" weight="fill" />
           <p className="text-[13px] font-medium text-emerald-soft">
             Chuỗi tổ đội &ldquo;{squad.name}&rdquo; đã bật sáng ({squad.currentStreak}{' '}
             ngày)!

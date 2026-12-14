@@ -1,5 +1,5 @@
 import type { ChangeEvent, RefObject } from 'react';
-import { ImagePlus, Sparkles } from 'lucide-react';
+import { Image, Sparkle } from '@phosphor-icons/react';
 import { triggerHaptic } from '../../utils/haptic.util';
 import { CameraScanSvgIcon } from '../common/BrandIcons';
 
@@ -61,7 +61,7 @@ export function CameraBox({
               aria-hidden="true"
             />
             <div
-              className="pointer-events-none absolute inset-x-3 h-0.5 rounded-full bg-emerald-soft shadow-[0_0_16px_4px_rgba(16,185,129,0.85)] animate-scan-beam"
+              className="pointer-events-none absolute top-3 inset-x-3 h-0.5 rounded-full bg-emerald-soft shadow-[0_0_16px_4px_rgba(16,185,129,0.85)] animate-scan-beam transform-gpu"
               aria-hidden="true"
             />
             <span className="absolute top-3 left-3 w-5 h-5 border-t-2 border-l-2 border-emerald-soft rounded-tl-md" />
@@ -72,8 +72,9 @@ export function CameraBox({
 
           <div className="text-center flex flex-col items-center gap-1">
             <p className="text-[16px] font-semibold text-on-surface inline-flex items-center gap-1.5">
-              <Sparkles
+              <Sparkle
                 className="w-4 h-4 text-emerald-accent animate-pulse"
+                weight="fill"
                 aria-hidden="true"
               />
               <span>Đang quét AI &amp; lưu Google Drive...</span>
@@ -115,8 +116,9 @@ export function CameraBox({
               }}
               className="tap-scale glass-pill min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full px-6 py-2.5 text-on-surface hover:bg-white/10 cursor-pointer"
             >
-              <ImagePlus
+              <Image
                 className="w-4 h-4 text-on-surface-variant"
+                weight="regular"
                 aria-hidden="true"
               />
               <span className="text-[13px] font-medium text-on-surface">

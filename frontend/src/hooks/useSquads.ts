@@ -13,7 +13,6 @@ export function useSquads() {
   const query = useQuery({
     queryKey: QUERY_KEYS.SQUADS,
     queryFn: squadApi.getSquads,
-    staleTime: 30 * 1000,
   });
 
   const createMutation = useMutation({

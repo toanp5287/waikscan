@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Flame, Route, Timer, ZoomIn } from 'lucide-react';
+import { Fire, MagnifyingGlassPlus, Path, Timer } from '@phosphor-icons/react';
 import type { ReactionType, SquadFeedScanItem } from '../../types';
 import {
   countTotalComments,
@@ -66,21 +66,21 @@ export function SquadScanItemCard({
           {formatVietnamTime(scan.createdAt)}
         </span>
         <span className="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center text-white">
-          <ZoomIn className="w-4 h-4" />
+          <MagnifyingGlassPlus className="w-4 h-4" weight="bold" />
         </span>
       </button>
 
       <div className="p-3 flex items-center justify-between gap-2 text-[13px] tabular-nums">
         <span className="inline-flex items-center gap-1 font-semibold text-calorie-soft">
-          <Flame className="w-4 h-4 text-calorie-orange" />
+          <Fire className="w-4 h-4 text-calorie-orange" weight="fill" />
           {formatCalories(scan.calories)}
         </span>
         <span className="inline-flex items-center gap-1 text-on-surface">
-          <Timer className="w-3.5 h-3.5 text-emerald-accent" />
+          <Timer className="w-3.5 h-3.5 text-emerald-accent" weight="regular" />
           {formatDuration(scan.durationMinutes)}
         </span>
         <span className="inline-flex items-center gap-1 text-on-surface">
-          <Route className="w-3.5 h-3.5 text-emerald-accent" />
+          <Path className="w-3.5 h-3.5 text-emerald-accent" weight="regular" />
           {formatDistance(scan.distanceKm)}
         </span>
       </div>

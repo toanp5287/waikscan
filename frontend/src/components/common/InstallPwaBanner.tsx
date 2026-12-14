@@ -1,4 +1,4 @@
-import { Download, Share, X } from 'lucide-react';
+import { DownloadSimple, Export, X } from '@phosphor-icons/react';
 import { usePwaInstall } from '../../hooks/usePwaInstall';
 
 export function InstallPwaBanner() {
@@ -31,17 +31,18 @@ export function InstallPwaBanner() {
               type="button"
               disabled={isInstalling}
               onClick={() => void promptInstall()}
-              className="shrink-0 h-9 px-3 rounded-xl bg-emerald-accent text-on-emerald-accent text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition-transform disabled:opacity-60"
+              className="active:scale-90 transition-transform duration-150 ease-out shrink-0 h-9 px-3 rounded-xl bg-emerald-accent text-on-emerald-accent text-xs font-semibold flex items-center gap-1.5 disabled:opacity-60"
             >
-              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              <DownloadSimple className="w-3.5 h-3.5" weight="bold" aria-hidden="true" />
               <span>Cài đặt WalkScan</span>
             </button>
           </div>
         ) : (
           <p className="flex-1 min-w-0 text-xs text-on-surface-variant leading-snug">
             Bấm nút{' '}
-            <Share
+            <Export
               className="inline w-3.5 h-3.5 text-emerald-accent align-text-bottom"
+              weight="bold"
               aria-hidden="true"
             />{' '}
             <span className="text-on-surface font-medium">Chia sẻ</span> ở dưới
@@ -56,9 +57,9 @@ export function InstallPwaBanner() {
           type="button"
           onClick={dismiss}
           aria-label="Đóng thông báo cài đặt"
-          className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors"
+          className="active:scale-90 transition-transform duration-150 ease-out shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/10"
         >
-          <X className="w-4 h-4" aria-hidden="true" />
+          <X className="w-4 h-4" weight="bold" aria-hidden="true" />
         </button>
       </div>
     </div>

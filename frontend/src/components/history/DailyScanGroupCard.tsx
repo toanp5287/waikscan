@@ -1,4 +1,4 @@
-import { Flame, Route, Timer } from 'lucide-react';
+import { Fire, Path, Timer } from '@phosphor-icons/react';
 import type { DailyScanGroup, ScanRecord } from '../../types';
 import {
   formatCalories,
@@ -32,17 +32,17 @@ export function DailyScanGroupCard({
 
         <div className="glass-tile rounded-full px-2.5 py-1 inline-flex items-center gap-2 text-[11px] font-medium tabular-nums">
           <span className="inline-flex items-center gap-0.5 text-calorie-soft">
-            <Flame className="w-3 h-3 text-calorie-orange" />
+            <Fire className="w-3 h-3 text-calorie-orange" weight="fill" />
             {formatCalories(group.totalCalories)}
           </span>
           <span className="text-white/20">·</span>
           <span className="inline-flex items-center gap-0.5 text-on-surface-variant">
-            <Timer className="w-3 h-3 text-emerald-accent" />
+            <Timer className="w-3 h-3 text-emerald-accent" weight="regular" />
             {formatDuration(group.totalMinutes)}
           </span>
           <span className="text-white/20">·</span>
           <span className="inline-flex items-center gap-0.5 text-on-surface-variant">
-            <Route className="w-3 h-3 text-emerald-accent" />
+            <Path className="w-3 h-3 text-emerald-accent" weight="regular" />
             {formatDistance(group.totalDistanceKm)}
           </span>
         </div>
