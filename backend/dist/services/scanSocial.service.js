@@ -19,51 +19,43 @@ function summarizeScanReactions(reactions, viewerUserId) {
     }
     return { counts, myReaction };
 }
-async function assertCanInteractWithScan(userId, scanId) {
-    const scan = await prisma_1.prisma.scanRecord.findUnique({
-        where: { id: scanId },
-        select: { id: true, userId: true },
-    });
+async function assertCanInteractWithScan(userId, scanId, squadId) {
+    const [scan, actorMembership] = await Promise.all([
+        prisma_1.prisma.scanRecord.findUnique({
+            where: { id: scanId },
+            select: { id: true, userId: true },
+        }),
+        prisma_1.prisma.squadMember.findUnique({
+            where: { squadId_userId: { squadId, userId } },
+            select: { id: true },
+        }),
+    ]);
     if (!scan) {
         throw new appError_1.AppError('Không tìm thấy ảnh quét.', 404);
     }
-    if (scan.userId === userId) {
-        return { scanId: scan.id, ownerId: scan.userId };
+    if (!actorMembership) {
+        throw new appError_1.AppError('Bạn không thuộc tổ đội này.', 403);
     }
-    const sharedSquad = await prisma_1.prisma.squad.findFirst({
-        where: {
-            AND: [
-                { members: { some: { userId } } },
-                { members: { some: { userId: scan.userId } } },
-            ],
-        },
-        select: { id: true },
-    });
-    if (!sharedSquad) {
-        throw new appError_1.AppError('Bạn không có quyền tương tác với ảnh này.', 403);
+    if (scan.userId !== userId) {
+        const ownerMembership = await prisma_1.prisma.squadMember.findUnique({
+            where: { squadId_userId: { squadId, userId: scan.userId } },
+            select: { id: true },
+        });
+        if (!ownerMembership) {
+            throw new appError_1.AppError('Ảnh quét này không thuộc thành viên trong tổ đội.', 403);
+        }
     }
-    return { scanId: scan.id, ownerId: scan.userId };
+    return { scanId: scan.id, ownerId: scan.userId, squadId };
 }
-async function invalidateOwnerSquadFeeds(ownerId) {
-    const memberships = await prisma_1.prisma.squadMember.findMany({
-        where: { userId: ownerId },
-        select: { squadId: true },
-    });
-    for (const membership of memberships) {
-        (0, cache_util_1.invalidateSquadCache)(membership.squadId);
-    }
-}
-async function toggleReaction(userId, scanId, type) {
-    const { ownerId } = await assertCanInteractWithScan(userId, scanId);
-    const existing = await prisma_1.prisma.scanReaction.findUnique({
-        where: {
-            scanId_userId: { scanId, userId },
-        },
+async function toggleReaction(userId, scanId, squadId, type) {
+    await assertCanInteractWithScan(userId, scanId, squadId);
+    const existing = await prisma_1.prisma.scanReaction.findFirst({
+        where: { scanId, userId, squadId },
         select: { id: true, type: true },
     });
     if (!existing) {
         await prisma_1.prisma.scanReaction.create({
-            data: { scanId, userId, type },
+            data: { scanId, userId, squadId, type },
         });
     }
     else if (existing.type === type) {
@@ -77,20 +69,18 @@ async function toggleReaction(userId, scanId, type) {
             data: { type },
         });
     }
-    const [allReactions] = await Promise.all([
-        prisma_1.prisma.scanReaction.findMany({
-            where: { scanId },
-            select: { userId: true, type: true },
-        }),
-        invalidateOwnerSquadFeeds(ownerId),
-    ]);
+    const allReactions = await prisma_1.prisma.scanReaction.findMany({
+        where: { scanId, squadId },
+        select: { userId: true, type: true },
+    });
+    (0, cache_util_1.invalidateSquadCache)(squadId);
     return {
         scanId,
         reactions: summarizeScanReactions(allReactions, userId),
     };
 }
-async function addComment(userId, scanId, content, parentId) {
-    const { ownerId } = await assertCanInteractWithScan(userId, scanId);
+async function addComment(userId, scanId, squadId, content, parentId) {
+    await assertCanInteractWithScan(userId, scanId, squadId);
     const trimmed = content.trim();
     if (trimmed.length < 1 || trimmed.length > 300) {
         throw new appError_1.AppError('Nội dung bình luận phải từ 1 đến 300 ký tự.', 400);
@@ -98,11 +88,11 @@ async function addComment(userId, scanId, content, parentId) {
     let resolvedParentId = null;
     if (parentId) {
         const parentComment = await prisma_1.prisma.scanComment.findFirst({
-            where: { id: parentId, scanId },
+            where: { id: parentId, scanId, squadId },
             select: { id: true, parentId: true },
         });
         if (!parentComment) {
-            throw new appError_1.AppError('Bình luận gốc không tồn tại.', 404);
+            throw new appError_1.AppError('Bình luận gốc không tồn tại trong tổ đội này.', 404);
         }
         // Chuẩn hóa độ sâu 1 cấp: reply của reply sẽ gắn vào bình luận gốc trên cùng
         resolvedParentId = parentComment.parentId ?? parentComment.id;
@@ -111,6 +101,7 @@ async function addComment(userId, scanId, content, parentId) {
         data: {
             scanId,
             userId,
+            squadId,
             parentId: resolvedParentId,
             content: trimmed,
         },
@@ -124,7 +115,7 @@ async function addComment(userId, scanId, content, parentId) {
             },
         },
     });
-    await invalidateOwnerSquadFeeds(ownerId);
+    (0, cache_util_1.invalidateSquadCache)(squadId);
     return {
         id: created.id,
         content: created.content,
@@ -141,6 +132,7 @@ async function deleteComment(userId, scanId, commentId) {
         select: {
             id: true,
             userId: true,
+            squadId: true,
             scan: {
                 select: { userId: true },
             },
@@ -157,6 +149,17 @@ async function deleteComment(userId, scanId, commentId) {
     await prisma_1.prisma.scanComment.delete({
         where: { id: comment.id },
     });
-    await invalidateOwnerSquadFeeds(comment.scan.userId);
+    if (comment.squadId) {
+        (0, cache_util_1.invalidateSquadCache)(comment.squadId);
+    }
+    else {
+        const memberships = await prisma_1.prisma.squadMember.findMany({
+            where: { userId: comment.scan.userId },
+            select: { squadId: true },
+        });
+        for (const membership of memberships) {
+            (0, cache_util_1.invalidateSquadCache)(membership.squadId);
+        }
+    }
     return { id: comment.id, scanId };
 }

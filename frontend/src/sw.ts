@@ -118,7 +118,10 @@ sw.addEventListener('notificationclick', (event) => {
         for (const client of windowClients) {
           if (client.url.startsWith(sw.location.origin)) {
             if (client.navigate && client.url !== targetUrl) {
-              return client.navigate(targetUrl).then(() => client.focus());
+              return client
+                .navigate(targetUrl)
+                .then(() => client.focus())
+                .catch(() => sw.clients.openWindow(targetUrl));
             }
             return client.focus();
           }

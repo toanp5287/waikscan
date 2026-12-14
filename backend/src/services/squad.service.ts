@@ -20,6 +20,7 @@ import {
   ScanReactionsSummary,
   summarizeScanReactions,
 } from './scanSocial.service';
+import { sendPushToGroupMembers } from './notification.service';
 
 const INVITE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const INVITE_CODE_LENGTH = 6;
@@ -238,11 +239,11 @@ export async function joinSquadByCode(
 ): Promise<SquadDetailDTO> {
   const normalizedCode = inviteCode.trim().toUpperCase();
 
-  return prisma.$transaction(async (tx) => {
+  const { formatted, joinedUserName } = await prisma.$transaction(async (tx) => {
     const [user, currentSquadCount, squad] = await Promise.all([
       tx.user.findUnique({
         where: { id: userId },
-        select: { id: true, lastScanDate: true },
+        select: { id: true, name: true, lastScanDate: true },
       }),
       tx.squadMember.count({
         where: { userId },
@@ -296,13 +297,25 @@ export async function joinSquadByCode(
       include: SQUAD_MEMBERS_INCLUDE,
     });
 
-    const formatted = formatSquadDetail(updatedSquad);
+    const detail = formatSquadDetail(updatedSquad);
     invalidateSquadCache(updatedSquad.id);
     for (const member of updatedSquad.members) {
       invalidateUserCache(member.userId);
     }
-    return formatted;
+    return { formatted: detail, joinedUserName: user.name };
   });
+
+  // Gửi Web Push chạy nền cho các thành viên hiện tại, không chặn response API
+  void sendPushToGroupMembers({
+    groupId: formatted.id,
+    excludeUserId: userId,
+    title: '👋 Thành viên mới vào đội!',
+    body: `${joinedUserName} vừa gia nhập tổ đội ${formatted.name}. Cùng giữ lửa nhé!`,
+    url: `/squads/${formatted.id}`,
+    tag: `walkscan-squad-join-${formatted.id}-${userId}`,
+  });
+
+  return formatted;
 }
 
 export async function getUserSquads(userId: string): Promise<SquadDetailDTO[]> {
@@ -436,13 +449,14 @@ export async function getSquadDailyFeed(
       note: true,
       createdAt: true,
       reactions: {
+        where: { squadId },
         select: {
           userId: true,
           type: true,
         },
       },
       comments: {
-        where: { parentId: null },
+        where: { squadId, parentId: null },
         orderBy: { createdAt: 'asc' },
         select: {
           id: true,
@@ -458,6 +472,7 @@ export async function getSquadDailyFeed(
             },
           },
           replies: {
+            where: { squadId },
             orderBy: { createdAt: 'asc' },
             select: {
               id: true,

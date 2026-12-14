@@ -15,6 +15,7 @@ const cache_util_1 = require("../utils/cache.util");
 const date_util_1 = require("../utils/date.util");
 const streak_service_1 = require("./streak.service");
 const scanSocial_service_1 = require("./scanSocial.service");
+const notification_service_1 = require("./notification.service");
 const INVITE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const INVITE_CODE_LENGTH = 6;
 const MIN_SQUAD_MEMBERS = 2;
@@ -134,11 +135,11 @@ async function createSquad(userId, input) {
 }
 async function joinSquadByCode(userId, inviteCode) {
     const normalizedCode = inviteCode.trim().toUpperCase();
-    return prisma_1.prisma.$transaction(async (tx) => {
+    const { formatted, joinedUserName } = await prisma_1.prisma.$transaction(async (tx) => {
         const [user, currentSquadCount, squad] = await Promise.all([
             tx.user.findUnique({
                 where: { id: userId },
-                select: { id: true, lastScanDate: true },
+                select: { id: true, name: true, lastScanDate: true },
             }),
             tx.squadMember.count({
                 where: { userId },
@@ -180,13 +181,23 @@ async function joinSquadByCode(userId, inviteCode) {
             where: { id: squad.id },
             include: SQUAD_MEMBERS_INCLUDE,
         });
-        const formatted = formatSquadDetail(updatedSquad);
+        const detail = formatSquadDetail(updatedSquad);
         (0, cache_util_1.invalidateSquadCache)(updatedSquad.id);
         for (const member of updatedSquad.members) {
             (0, cache_util_1.invalidateUserCache)(member.userId);
         }
-        return formatted;
+        return { formatted: detail, joinedUserName: user.name };
     });
+    // Gửi Web Push chạy nền cho các thành viên hiện tại, không chặn response API
+    void (0, notification_service_1.sendPushToGroupMembers)({
+        groupId: formatted.id,
+        excludeUserId: userId,
+        title: '👋 Thành viên mới vào đội!',
+        body: `${joinedUserName} vừa gia nhập tổ đội ${formatted.name}. Cùng giữ lửa nhé!`,
+        url: `/squads/${formatted.id}`,
+        tag: `walkscan-squad-join-${formatted.id}-${userId}`,
+    });
+    return formatted;
 }
 async function getUserSquads(userId) {
     const cacheKey = (0, cache_util_1.buildUserSquadsCacheKey)(userId);
@@ -268,13 +279,14 @@ async function getSquadDailyFeed(userId, squadId, date) {
             note: true,
             createdAt: true,
             reactions: {
+                where: { squadId },
                 select: {
                     userId: true,
                     type: true,
                 },
             },
             comments: {
-                where: { parentId: null },
+                where: { squadId, parentId: null },
                 orderBy: { createdAt: 'asc' },
                 select: {
                     id: true,
@@ -290,6 +302,7 @@ async function getSquadDailyFeed(userId, squadId, date) {
                         },
                     },
                     replies: {
+                        where: { squadId },
                         orderBy: { createdAt: 'asc' },
                         select: {
                             id: true,

@@ -36,6 +36,15 @@ export interface DailyReminderSummary extends SendPushSummary {
   eligibleUsers: number;
 }
 
+export interface SendGroupPushInput {
+  groupId: string;
+  excludeUserId?: string;
+  title: string;
+  body: string;
+  url?: string;
+  tag?: string;
+}
+
 interface StoredPushSubscription {
   id: string;
   endpoint: string;
@@ -316,4 +325,63 @@ export async function sendDailyWorkoutReminders(): Promise<DailyReminderSummary>
     failed,
     removed,
   };
+}
+
+export async function sendPushToGroupMembers({
+  groupId,
+  excludeUserId,
+  title,
+  body,
+  url,
+  tag,
+}: SendGroupPushInput): Promise<SendPushSummary> {
+  try {
+    const subscriptions = await prisma.pushSubscription.findMany({
+      where: {
+        ...(excludeUserId ? { userId: { not: excludeUserId } } : {}),
+        user: {
+          memberships: {
+            some: { squadId: groupId },
+          },
+        },
+      },
+      select: {
+        id: true,
+        endpoint: true,
+        p256dh: true,
+        auth: true,
+      },
+    });
+
+    if (subscriptions.length === 0) {
+      return { sent: 0, failed: 0, removed: 0 };
+    }
+
+    const webpush = await getWebPushClient();
+    const payload: PushNotificationPayload = {
+      title,
+      body,
+      url: url || `/squads/${groupId}`,
+      tag: tag || `walkscan-group-${groupId}`,
+    };
+
+    const results = await Promise.all(
+      subscriptions.map((sub) => sendToSingleSubscription(webpush, sub, payload))
+    );
+
+    return results.reduce<SendPushSummary>(
+      (acc, item) => ({
+        sent: acc.sent + (item.sent ? 1 : 0),
+        failed: acc.failed + (item.sent ? 0 : 1),
+        removed: acc.removed + (item.removed ? 1 : 0),
+      }),
+      { sent: 0, failed: 0, removed: 0 }
+    );
+  } catch (error: unknown) {
+    console.error('[WebPush Group Broadcast Error]', {
+      groupId,
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+    return { sent: 0, failed: 0, removed: 0 };
+  }
 }

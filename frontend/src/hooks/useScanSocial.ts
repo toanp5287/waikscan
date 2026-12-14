@@ -19,20 +19,24 @@ interface OptimisticContext {
   previousFeeds: Array<[QueryKey, SquadDailyFeed | undefined]>;
 }
 
-export function useScanSocial() {
+export function useScanSocial(squadId: string | undefined) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
+
+  const squadFeedQueryPrefix = squadId
+    ? ([...QUERY_KEYS.SQUAD_FEED, squadId] as const)
+    : QUERY_KEYS.SQUAD_FEED;
 
   const snapshotAndPatchFeeds = async (
     patcher: (feed: SquadDailyFeed) => SquadDailyFeed
   ): Promise<OptimisticContext> => {
-    await queryClient.cancelQueries({ queryKey: QUERY_KEYS.SQUAD_FEED });
+    await queryClient.cancelQueries({ queryKey: squadFeedQueryPrefix });
     const previousFeeds = queryClient.getQueriesData<SquadDailyFeed>({
-      queryKey: QUERY_KEYS.SQUAD_FEED,
+      queryKey: squadFeedQueryPrefix,
     });
 
     queryClient.setQueriesData<SquadDailyFeed>(
-      { queryKey: QUERY_KEYS.SQUAD_FEED },
+      { queryKey: squadFeedQueryPrefix },
       (old) => (old ? patcher(old) : old)
     );
 
@@ -47,12 +51,19 @@ export function useScanSocial() {
   };
 
   const invalidateFeeds = () => {
-    void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.SQUAD_FEED });
+    void queryClient.invalidateQueries({ queryKey: squadFeedQueryPrefix });
   };
 
   const reactionMutation = useMutation({
-    mutationFn: ({ scanId, type }: { scanId: string; type: ReactionType }) =>
-      scanApi.toggleScanReaction(scanId, type),
+    mutationFn: ({
+      scanId,
+      targetSquadId,
+      type,
+    }: {
+      scanId: string;
+      targetSquadId: string;
+      type: ReactionType;
+    }) => scanApi.toggleScanReaction(scanId, targetSquadId, type),
     onMutate: ({ scanId, type }) =>
       snapshotAndPatchFeeds((feed) =>
         applyOptimisticReaction(feed, scanId, type)
@@ -64,13 +75,15 @@ export function useScanSocial() {
   const commentMutation = useMutation({
     mutationFn: ({
       scanId,
+      targetSquadId,
       content,
       parentId,
     }: {
       scanId: string;
+      targetSquadId: string;
       content: string;
       parentId?: string | null;
-    }) => scanApi.addScanComment(scanId, content, parentId),
+    }) => scanApi.addScanComment(scanId, targetSquadId, content, parentId),
     onMutate: ({ scanId, content, parentId }) =>
       snapshotAndPatchFeeds((feed) =>
         applyOptimisticComment(feed, scanId, content, parentId, user)
@@ -102,16 +115,23 @@ export function useScanSocial() {
 
   return {
     toggleReaction: (scanId: string, type: ReactionType) => {
+      if (!squadId) return;
       triggerHaptic(15);
-      reactionMutation.mutate({ scanId, type });
+      reactionMutation.mutate({ scanId, targetSquadId: squadId, type });
     },
     submitComment: (
       scanId: string,
       content: string,
       parentId?: string | null
     ) => {
+      if (!squadId) return;
       triggerHaptic(15);
-      commentMutation.mutate({ scanId, content, parentId });
+      commentMutation.mutate({
+        scanId,
+        targetSquadId: squadId,
+        content,
+        parentId,
+      });
     },
     removeComment: (scanId: string, commentId: string) =>
       deleteCommentMutation.mutate({ scanId, commentId }),

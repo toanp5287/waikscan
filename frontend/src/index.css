@@ -78,6 +78,15 @@
   @apply transition-transform duration-150 ease-out active:scale-90;
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
 }

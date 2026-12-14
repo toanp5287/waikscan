@@ -13,12 +13,21 @@ const commentParamSchema = zod_1.z.object({
     id: zod_1.z.string().min(1, 'Thiếu mã ảnh quét.'),
     commentId: zod_1.z.string().min(1, 'Thiếu mã bình luận.'),
 });
-const reactionBodySchema = zod_1.z.object({
+const reactionBodySchema = zod_1.z
+    .object({
+    squadId: zod_1.z.string().min(1).optional(),
+    groupId: zod_1.z.string().min(1).optional(),
     type: zod_1.z.enum(['LIKE', 'HEART', 'HAHA'], {
         message: 'Loại biểu cảm không hợp lệ (chỉ hỗ trợ LIKE, HEART, HAHA).',
     }),
+})
+    .refine((data) => Boolean(data.squadId || data.groupId), {
+    message: 'Thiếu mã tổ đội (squadId).',
 });
-const commentBodySchema = zod_1.z.object({
+const commentBodySchema = zod_1.z
+    .object({
+    squadId: zod_1.z.string().min(1).optional(),
+    groupId: zod_1.z.string().min(1).optional(),
     content: zod_1.z
         .string()
         .trim()
@@ -29,6 +38,9 @@ const commentBodySchema = zod_1.z.object({
         .uuid('Mã bình luận gốc không hợp lệ.')
         .optional()
         .nullable(),
+})
+    .refine((data) => Boolean(data.squadId || data.groupId), {
+    message: 'Thiếu mã tổ đội (squadId).',
 });
 async function toggleReactionHandler(req, res, next) {
     try {
@@ -36,8 +48,9 @@ async function toggleReactionHandler(req, res, next) {
             throw new appError_1.AppError('Vui lòng đăng nhập để tiếp tục.', 401);
         }
         const { id } = scanIdParamSchema.parse(req.params);
-        const { type } = reactionBodySchema.parse(req.body);
-        const result = await (0, scanSocial_service_1.toggleReaction)(req.userId, id, type);
+        const body = reactionBodySchema.parse(req.body);
+        const squadId = (body.squadId ?? body.groupId);
+        const result = await (0, scanSocial_service_1.toggleReaction)(req.userId, id, squadId, body.type);
         res.status(200).json({
             success: true,
             message: 'Cập nhật cảm xúc thành công.',
@@ -54,8 +67,9 @@ async function addCommentHandler(req, res, next) {
             throw new appError_1.AppError('Vui lòng đăng nhập để tiếp tục.', 401);
         }
         const { id } = scanIdParamSchema.parse(req.params);
-        const { content, parentId } = commentBodySchema.parse(req.body);
-        const comment = await (0, scanSocial_service_1.addComment)(req.userId, id, content, parentId);
+        const body = commentBodySchema.parse(req.body);
+        const squadId = (body.squadId ?? body.groupId);
+        const comment = await (0, scanSocial_service_1.addComment)(req.userId, id, squadId, body.content, body.parentId);
         res.status(201).json({
             success: true,
             message: 'Đã gửi bình luận.',

@@ -16,24 +16,36 @@ const commentParamSchema = z.object({
   commentId: z.string().min(1, 'Thiếu mã bình luận.'),
 });
 
-const reactionBodySchema = z.object({
-  type: z.enum(['LIKE', 'HEART', 'HAHA'], {
-    message: 'Loại biểu cảm không hợp lệ (chỉ hỗ trợ LIKE, HEART, HAHA).',
-  }),
-});
+const reactionBodySchema = z
+  .object({
+    squadId: z.string().min(1).optional(),
+    groupId: z.string().min(1).optional(),
+    type: z.enum(['LIKE', 'HEART', 'HAHA'], {
+      message: 'Loại biểu cảm không hợp lệ (chỉ hỗ trợ LIKE, HEART, HAHA).',
+    }),
+  })
+  .refine((data) => Boolean(data.squadId || data.groupId), {
+    message: 'Thiếu mã tổ đội (squadId).',
+  });
 
-const commentBodySchema = z.object({
-  content: z
-    .string()
-    .trim()
-    .min(1, 'Nội dung bình luận không được để trống.')
-    .max(300, 'Nội dung bình luận tối đa 300 ký tự.'),
-  parentId: z
-    .string()
-    .uuid('Mã bình luận gốc không hợp lệ.')
-    .optional()
-    .nullable(),
-});
+const commentBodySchema = z
+  .object({
+    squadId: z.string().min(1).optional(),
+    groupId: z.string().min(1).optional(),
+    content: z
+      .string()
+      .trim()
+      .min(1, 'Nội dung bình luận không được để trống.')
+      .max(300, 'Nội dung bình luận tối đa 300 ký tự.'),
+    parentId: z
+      .string()
+      .uuid('Mã bình luận gốc không hợp lệ.')
+      .optional()
+      .nullable(),
+  })
+  .refine((data) => Boolean(data.squadId || data.groupId), {
+    message: 'Thiếu mã tổ đội (squadId).',
+  });
 
 export async function toggleReactionHandler(
   req: Request,
@@ -46,8 +58,9 @@ export async function toggleReactionHandler(
     }
 
     const { id } = scanIdParamSchema.parse(req.params);
-    const { type } = reactionBodySchema.parse(req.body);
-    const result = await toggleReaction(req.userId, id, type);
+    const body = reactionBodySchema.parse(req.body);
+    const squadId = (body.squadId ?? body.groupId) as string;
+    const result = await toggleReaction(req.userId, id, squadId, body.type);
 
     res.status(200).json({
       success: true,
@@ -70,8 +83,15 @@ export async function addCommentHandler(
     }
 
     const { id } = scanIdParamSchema.parse(req.params);
-    const { content, parentId } = commentBodySchema.parse(req.body);
-    const comment = await addComment(req.userId, id, content, parentId);
+    const body = commentBodySchema.parse(req.body);
+    const squadId = (body.squadId ?? body.groupId) as string;
+    const comment = await addComment(
+      req.userId,
+      id,
+      squadId,
+      body.content,
+      body.parentId
+    );
 
     res.status(201).json({
       success: true,

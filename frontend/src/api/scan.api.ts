@@ -103,23 +103,25 @@ export const scanApi = {
 
   async toggleScanReaction(
     scanId: string,
+    squadId: string,
     type: ReactionType
   ): Promise<ToggleReactionResult> {
     const response = await axiosClient.post<ApiResponse<ToggleReactionResult>>(
       `/scans/${scanId}/reactions`,
-      { type }
+      { squadId, type }
     );
     return response.data.data;
   },
 
   async addScanComment(
     scanId: string,
+    squadId: string,
     content: string,
     parentId?: string | null
   ): Promise<ScanCommentItem> {
     const response = await axiosClient.post<ApiResponse<ScanCommentItem>>(
       `/scans/${scanId}/comments`,
-      parentId ? { content, parentId } : { content }
+      parentId ? { squadId, content, parentId } : { squadId, content }
     );
     return response.data.data;
   },

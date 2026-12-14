@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowLeft, Fire, WarningCircle } from '@phosphor-icons/react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ImageLightboxModal } from '../components/common/ImageLightboxModal';
 import { ScanListSkeleton } from '../components/common/ScanListSkeleton';
 import { SquadDateNavigator } from '../components/squad/SquadDateNavigator';
 import { SquadMemberFeedCard } from '../components/squad/SquadMemberFeedCard';
+import { SquadMemberFilterBar } from '../components/squad/SquadMemberFilterBar';
 import { ROUTES } from '../constants/config';
 import { useScanSocial } from '../hooks/useScanSocial';
 import { useSquadFeed } from '../hooks/useSquadFeed';
@@ -45,9 +46,18 @@ export function SquadDetailPage() {
     isSubmittingComment,
     isDeletingComment,
     socialError,
-  } = useScanSocial();
+  } = useScanSocial(id);
 
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
+  const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
+
+  const displayedMembers = useMemo(() => {
+    const members = feed?.members ?? [];
+    if (selectedMemberId) {
+      return members.filter((m) => m.userId === selectedMemberId);
+    }
+    return [...members].sort((a, b) => Number(b.hasScanned) - Number(a.hasScanned));
+  }, [feed?.members, selectedMemberId]);
 
   const handlePreviewImage = (scan: SquadFeedScanItem, memberName: string) => {
     setLightbox({
@@ -102,6 +112,14 @@ export function SquadDetailPage() {
           onSelectDate={setSelectedDate}
         />
 
+        {feed && (
+          <SquadMemberFilterBar
+            members={feed.members}
+            selectedMemberId={selectedMemberId}
+            onSelectMember={setSelectedMemberId}
+          />
+        )}
+
         {(error || socialError) && (
           <div className="rounded-2xl px-4 py-3 bg-error/15 border border-error/35 flex items-center gap-2.5 text-[13px] text-error">
             <WarningCircle className="w-4 h-4 shrink-0" weight="fill" />
@@ -116,7 +134,7 @@ export function SquadDetailPage() {
             className="flex flex-col gap-3"
             aria-label="Danh sách thành viên theo ngày"
           >
-            {feed?.members.map((member) => (
+            {displayedMembers.map((member) => (
               <SquadMemberFeedCard
                 key={member.userId}
                 member={member}

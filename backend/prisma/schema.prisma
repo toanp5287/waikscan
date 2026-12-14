@@ -71,6 +71,8 @@ model Squad {
   updatedAt         DateTime      @updatedAt @map("updated_at")
 
   members           SquadMember[]
+  reactions         ScanReaction[]
+  comments          ScanComment[]
 
   @@map("squads")
 }
@@ -100,14 +102,16 @@ model ScanReaction {
   id        String       @id @default(uuid())
   scanId    String       @map("scan_id")
   userId    String       @map("user_id")
+  squadId   String?      @map("squad_id")
   type      ReactionType
   createdAt DateTime     @default(now()) @map("created_at")
 
   scan      ScanRecord   @relation(fields: [scanId], references: [id], onDelete: Cascade)
   user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  squad     Squad?       @relation(fields: [squadId], references: [id], onDelete: Cascade)
 
-  @@unique([scanId, userId])
-  @@index([scanId])
+  @@unique([scanId, userId, squadId])
+  @@index([scanId, squadId])
   @@map("scan_reactions")
 }
 
@@ -115,16 +119,18 @@ model ScanComment {
   id        String        @id @default(uuid())
   scanId    String        @map("scan_id")
   userId    String        @map("user_id")
+  squadId   String?       @map("squad_id")
   parentId  String?       @map("parent_id")
   content   String
   createdAt DateTime      @default(now()) @map("created_at")
 
   scan      ScanRecord    @relation(fields: [scanId], references: [id], onDelete: Cascade)
   user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  squad     Squad?        @relation(fields: [squadId], references: [id], onDelete: Cascade)
   parent    ScanComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
   replies   ScanComment[] @relation("CommentReplies")
 
-  @@index([scanId, createdAt])
+  @@index([scanId, squadId, createdAt])
   @@index([parentId])
   @@map("scan_comments")
 }
