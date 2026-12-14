@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Trophy, WarningCircle, X } from '@phosphor-icons/react';
 import type {
   ChallengeMetricType,
@@ -25,6 +26,11 @@ const METRIC_OPTIONS: ReadonlyArray<{
   { value: 'WORKOUTS', label: 'Số buổi tập' },
 ];
 
+const IOS_INPUT_STYLE = {
+  WebkitUserSelect: 'text',
+  userSelect: 'text',
+} as const;
+
 export function CreateChallengeModal({
   isOpen,
   isCreating,
@@ -38,7 +44,7 @@ export function CreateChallengeModal({
   const [durationDays, setDurationDays] = useState('7');
   const [localError, setLocalError] = useState<string | null>(null);
 
-  if (!isOpen) {
+  if (!isOpen || typeof document === 'undefined') {
     return null;
   }
 
@@ -64,7 +70,11 @@ export function CreateChallengeModal({
       setLocalError('Mục tiêu phải lớn hơn 0.');
       return;
     }
-    if (!Number.isInteger(numericDays) || numericDays < 1 || numericDays > 90) {
+    if (
+      !Number.isInteger(numericDays) ||
+      numericDays < 1 ||
+      numericDays > 90
+    ) {
       setLocalError('Thời hạn cần từ 1 đến 90 ngày.');
       return;
     }
@@ -84,17 +94,22 @@ export function CreateChallengeModal({
     }
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-challenge-title"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isCreating) {
+          onClose();
+        }
+      }}
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
     >
-      <div className="glass-card w-full max-w-md rounded-[28px] p-5 border border-emerald-accent/30 bg-[#0b1116]/95 flex flex-col gap-4 shadow-2xl max-h-[90dvh] overflow-y-auto">
+      <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-2xl bg-[#11181c] border border-white/10 p-5 shadow-2xl flex flex-col gap-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-accent/15 border border-emerald-accent/35 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-emerald-accent/15 border border-emerald-accent/35 flex items-center justify-center shrink-0">
               <Trophy className="w-5 h-5 text-emerald-soft" weight="duotone" />
             </div>
             <h2
@@ -107,6 +122,7 @@ export function CreateChallengeModal({
           <button
             type="button"
             aria-label="Đóng"
+            disabled={isCreating}
             onClick={onClose}
             className="w-8 h-8 rounded-full bg-white/8 flex items-center justify-center text-white/70 hover:text-white cursor-pointer"
           >
@@ -118,18 +134,18 @@ export function CreateChallengeModal({
           <span className="text-[11.5px] font-medium text-white/60">
             Chọn nhanh gợi ý mẫu
           </span>
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-3 gap-2">
             {CHALLENGE_PRESETS.map((preset) => (
               <button
                 key={preset.label}
                 type="button"
                 onClick={() => applyPreset(preset.payload)}
-                className="active:scale-95 transition-transform rounded-xl px-2 py-2 bg-white/5 border border-white/10 hover:border-emerald-accent/45 hover:bg-emerald-accent/10 text-left flex flex-col gap-0.5 cursor-pointer"
+                className="active:scale-95 transition-transform rounded-xl px-2 py-2.5 bg-white/5 border border-white/10 hover:border-emerald-accent/45 hover:bg-emerald-accent/10 text-left flex flex-col justify-between gap-1 min-w-0 cursor-pointer"
               >
-                <span className="text-[11.5px] font-semibold text-emerald-soft leading-tight">
+                <span className="whitespace-nowrap truncate text-xs font-semibold text-emerald-soft leading-tight">
                   {preset.label}
                 </span>
-                <span className="text-[10px] text-white/55 leading-tight">
+                <span className="line-clamp-1 text-[11px] text-gray-400 leading-tight">
                   {preset.sublabel}
                 </span>
               </button>
@@ -147,7 +163,10 @@ export function CreateChallengeModal({
           </div>
         )}
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-3">
+        <form
+          onSubmit={(e) => void handleSubmit(e)}
+          className="flex flex-col gap-3.5"
+        >
           <label className="flex flex-col gap-1">
             <span className="text-[12px] text-white/70">Tên thử thách</span>
             <input
@@ -156,7 +175,8 @@ export function CreateChallengeModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="VD: Chạy 50km tuần này"
-              className="h-11 rounded-xl bg-white/5 border border-white/15 px-3.5 text-base text-white placeholder:text-white/40 focus:outline-none focus:border-emerald-accent/70"
+              style={IOS_INPUT_STYLE}
+              className="h-11 rounded-xl bg-white/5 border border-white/15 px-3.5 text-base text-white placeholder:text-base placeholder:text-white/40 focus:outline-none focus:border-emerald-accent/70 select-text"
             />
           </label>
 
@@ -187,7 +207,8 @@ export function CreateChallengeModal({
                 min="1"
                 value={targetValue}
                 onChange={(e) => setTargetValue(e.target.value)}
-                className="h-11 rounded-xl bg-white/5 border border-white/15 px-3.5 text-base text-white focus:outline-none focus:border-emerald-accent/70"
+                style={IOS_INPUT_STYLE}
+                className="h-11 rounded-xl bg-white/5 border border-white/15 px-3.5 text-base text-white focus:outline-none focus:border-emerald-accent/70 select-text"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -199,27 +220,31 @@ export function CreateChallengeModal({
                 max="90"
                 value={durationDays}
                 onChange={(e) => setDurationDays(e.target.value)}
-                className="h-11 rounded-xl bg-white/5 border border-white/15 px-3.5 text-base text-white focus:outline-none focus:border-emerald-accent/70"
+                style={IOS_INPUT_STYLE}
+                className="h-11 rounded-xl bg-white/5 border border-white/15 px-3.5 text-base text-white focus:outline-none focus:border-emerald-accent/70 select-text"
               />
             </label>
           </div>
 
-          <button
-            type="submit"
-            disabled={isCreating}
-            className="active:scale-95 transition-transform min-h-[48px] w-full rounded-full bg-[#10b981] text-[#052e16] text-[15px] font-semibold inline-flex items-center justify-center gap-2 hover:opacity-95 disabled:opacity-60 cursor-pointer mt-1"
-          >
-            {isCreating ? (
-              <>
-                <Spinner size="sm" />
-                <span>Đang tạo thử thách...</span>
-              </>
-            ) : (
-              <span>Bắt đầu thử thách</span>
-            )}
-          </button>
+          <div className="sticky bottom-0 pt-2 mt-1 bg-[#11181c]">
+            <button
+              type="submit"
+              disabled={isCreating}
+              className="active:scale-95 transition-transform min-h-[48px] w-full rounded-full bg-[#10b981] text-[#052e16] text-[15px] font-semibold inline-flex items-center justify-center gap-2 hover:opacity-95 disabled:opacity-60 cursor-pointer"
+            >
+              {isCreating ? (
+                <>
+                  <Spinner size="sm" />
+                  <span>Đang tạo thử thách...</span>
+                </>
+              ) : (
+                <span>Tạo thử thách</span>
+              )}
+            </button>
+          </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
