@@ -46,11 +46,17 @@ function buildAuthCallbackUrl(
     ? new URL(MOBILE_DEEP_LINK_CALLBACK)
     : new URL('/auth/callback', env.FRONTEND_URL);
 
-  if (params.token) {
-    redirectUrl.searchParams.set('token', params.token);
-  }
   if (params.error) {
     redirectUrl.searchParams.set('error', params.error);
+    return redirectUrl.toString();
+  }
+
+  if (params.token) {
+    if (isMobile) {
+      redirectUrl.searchParams.set('token', params.token);
+    } else {
+      redirectUrl.hash = `token=${encodeURIComponent(params.token)}`;
+    }
   }
 
   return redirectUrl.toString();
