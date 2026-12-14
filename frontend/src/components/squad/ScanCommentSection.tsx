@@ -50,7 +50,7 @@ export function ScanCommentSection({
   };
 
   return (
-    <div className="px-3 pb-3 pt-2 border-t glass-divider flex flex-col gap-2.5 bg-black/15">
+    <div className="flex flex-col gap-3">
       {comments.length > 0 && (
         <ul className="flex flex-col gap-2.5">
           {comments.map((comment) => (
@@ -109,15 +109,16 @@ export function ScanCommentSection({
           }
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          className="flex-1 h-9 rounded-full bg-white/5 border border-white/10 px-3.5 text-[13px] text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-emerald-accent"
+          className="flex-1 min-w-0 h-10 rounded-full bg-white/5 border border-white/12 px-4 text-base text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-emerald-accent"
         />
         <button
           type="submit"
           disabled={isSubmitting || !content.trim()}
           aria-label="Gửi bình luận"
-          className="tap-scale w-9 h-9 rounded-full bg-emerald-accent text-on-emerald-accent flex items-center justify-center shrink-0 transition-opacity hover:opacity-90 disabled:opacity-40 cursor-pointer"
+          className="tap-scale h-10 px-4 rounded-full bg-emerald-accent text-on-emerald-accent text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-opacity hover:opacity-90 disabled:opacity-40 cursor-pointer"
         >
-          <PaperPlaneTilt className="w-4 h-4" weight="fill" />
+          <PaperPlaneTilt className="w-4 h-4 shrink-0" weight="fill" />
+          <span>Gửi</span>
         </button>
       </form>
     </div>

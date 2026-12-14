@@ -7,6 +7,7 @@ import { ScanListSkeleton } from '../components/common/ScanListSkeleton';
 import { DailyScanGroupCard } from '../components/history/DailyScanGroupCard';
 import { HistoryDateNavigator } from '../components/history/HistoryDateNavigator';
 import { HistorySummaryCard } from '../components/scan/HistorySummaryCard';
+import { useAuth } from '../hooks/useAuth';
 import { useScanHistory } from '../hooks/useScanHistory';
 import type { ScanRecord } from '../types';
 import {
@@ -16,6 +17,7 @@ import {
 } from '../utils/formatters';
 
 export function HistoryPage() {
+  const { user } = useAuth();
   const {
     dailyGroups,
     summary,
@@ -49,14 +51,20 @@ export function HistoryPage() {
 
   return (
     <>
-      <header className="shrink-0 sticky top-0 z-20 w-full pt-[env(safe-area-inset-top)] bg-[#0b0f19]/80 backdrop-blur-xl border-b border-white/5">
-        <div className="px-6 pt-4 pb-3 flex items-center justify-between gap-2">
-          <h1 className="text-[24px] font-semibold tracking-tight text-on-background">Lịch sử quét</h1>
+      <header className="shrink-0 sticky top-0 z-20 w-full pt-[env(safe-area-inset-top)] bg-[#080c10]/85 backdrop-blur-xl border-b border-white/[0.06]">
+        <div className="px-4 py-3.5 flex items-center justify-between gap-3">
+          <h1 className="text-[22px] font-bold tracking-tight text-on-background truncate">
+            Lịch sử quét
+          </h1>
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 flex flex-col px-6 pb-24 gap-4">
-        <HistorySummaryCard summary={summary} />
+      <main className="relative z-10 flex-1 flex flex-col px-4 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+6.5rem)] space-y-5">
+        <HistorySummaryCard
+          summary={summary}
+          longestStreak={user?.longestStreak ?? user?.streak?.longestStreak ?? 0}
+          isLoading={isLoading}
+        />
 
         <HistoryDateNavigator
           viewMode={viewMode}

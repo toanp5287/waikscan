@@ -32,9 +32,9 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="fixed bottom-0 inset-x-0 z-50 bg-[#0b1116]/92 backdrop-blur-xl border-t border-white/10 pt-1.5 pb-[max(8px,calc(env(safe-area-inset-bottom)-18px))]"
+      className="fixed bottom-0 inset-x-0 z-50 bg-[#0d131a]/90 backdrop-blur-xl border-t border-white/10 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+8px)]"
     >
-      <div className="w-full max-w-md mx-auto px-3 grid grid-cols-4 items-center gap-1">
+      <div className="w-full max-w-md mx-auto px-4 grid grid-cols-4 items-center gap-2">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
           const showBadge = to === ROUTES.SQUADS && unreadCount > 0;
           return (
@@ -45,9 +45,9 @@ export function BottomNav() {
               onClick={() => triggerHaptic(15)}
               className={({ isActive }) =>
                 [
-                  'active:scale-90 transition-transform duration-150 ease-out min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-2xl',
+                  'active:scale-95 transition-all duration-150 ease-out min-h-[48px] flex flex-col items-center justify-center gap-1 py-1.5 px-2 rounded-2xl',
                   isActive
-                    ? 'bg-emerald-accent/15 border border-emerald-accent/30 text-emerald-accent'
+                    ? 'bg-emerald-accent/15 border border-emerald-accent/35 text-emerald-accent shadow-[0_0_16px_rgba(16,185,129,0.16)]'
                     : 'text-on-surface-variant hover:text-on-surface border border-transparent',
                 ].join(' ')
               }
@@ -63,13 +63,13 @@ export function BottomNav() {
                     {showBadge && (
                       <span
                         aria-label={`${unreadCount} thông báo chưa đọc`}
-                        className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold leading-none flex items-center justify-center shadow"
+                        className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold leading-none flex items-center justify-center shadow tabular-nums"
                       >
                         {unreadCount > 9 ? '9+' : unreadCount}
                       </span>
                     )}
                   </span>
-                  <span className="text-[11px] font-medium leading-4">
+                  <span className="text-[11px] font-medium leading-none truncate">
                     {label}
                   </span>
                 </>

@@ -57,9 +57,9 @@ export function PendingInviteManager() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="pending-invite-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
         >
-          <div className="glass-card w-full max-w-sm rounded-[28px] p-5 border border-emerald-accent/30 bg-[#0b1116]/95 flex flex-col gap-4 shadow-2xl">
+          <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-2xl bg-[#11181c] border border-white/10 p-5 space-y-4 shadow-2xl">
             <div className="flex flex-col items-center text-center gap-2.5">
               <div className="w-12 h-12 rounded-2xl bg-emerald-accent/15 border border-emerald-accent/35 flex items-center justify-center">
                 <UsersThree

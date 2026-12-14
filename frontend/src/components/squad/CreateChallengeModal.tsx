@@ -180,13 +180,13 @@ export function CreateChallengeModal({
             />
           </label>
 
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-3 gap-2.5">
             {METRIC_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
                 type="button"
                 onClick={() => setMetricType(opt.value)}
-                className={`h-9 rounded-xl text-[11.5px] font-semibold border transition-colors cursor-pointer ${
+                className={`min-h-[42px] px-2 rounded-xl text-[11.5px] font-semibold border transition-colors cursor-pointer ${
                   metricType === opt.value
                     ? 'bg-emerald-accent/20 border-emerald-accent/60 text-emerald-soft'
                     : 'bg-white/5 border-white/10 text-white/70'
@@ -226,11 +226,11 @@ export function CreateChallengeModal({
             </label>
           </div>
 
-          <div className="sticky bottom-0 pt-2 mt-1 bg-[#11181c]">
+          <div className="sticky bottom-0 pt-2 mt-5 bg-[#11181c]">
             <button
               type="submit"
               disabled={isCreating}
-              className="active:scale-95 transition-transform min-h-[48px] w-full rounded-full bg-[#10b981] text-[#052e16] text-[15px] font-semibold inline-flex items-center justify-center gap-2 hover:opacity-95 disabled:opacity-60 cursor-pointer"
+              className="active:scale-95 transition-transform min-h-[46px] w-full rounded-full bg-[#10b981] text-[#052e16] text-[15px] font-semibold inline-flex items-center justify-center gap-2 hover:opacity-95 disabled:opacity-60 cursor-pointer"
             >
               {isCreating ? (
                 <>

@@ -31,9 +31,9 @@ export function ConfirmModal({
       }}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm will-change-transform transform-gpu" />
-        <Drawer.Content className="fixed bottom-0 left-0 right-0 z-50 mx-auto w-full max-w-md outline-none will-change-transform transform-gpu">
-          <div className="glass-card rounded-t-[28px] border-b-0 bg-surface/95 backdrop-blur-xl px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+20px)] flex flex-col gap-4">
+        <Drawer.Overlay className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm will-change-transform transform-gpu" />
+        <Drawer.Content className="fixed bottom-0 left-0 right-0 z-[100] mx-auto w-full max-w-md outline-none will-change-transform transform-gpu">
+          <div className="glass-card rounded-t-[28px] border-b-0 bg-[#11181c]/95 backdrop-blur-xl px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+24px)] flex flex-col gap-4">
             <Drawer.Handle className="mx-auto w-10 h-1.5 rounded-full bg-white/25" />
 
             <div className="flex flex-col gap-1.5 pt-1">

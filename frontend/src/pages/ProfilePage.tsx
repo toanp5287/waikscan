@@ -43,13 +43,15 @@ export function ProfilePage() {
 
   return (
     <>
-      <header className="shrink-0 sticky top-0 z-20 w-full pt-[env(safe-area-inset-top)] bg-[#0b0f19]/80 backdrop-blur-xl border-b border-white/5">
-        <div className="px-6 pt-4 pb-3">
-          <h1 className="text-[24px] font-semibold tracking-tight text-on-background">Cá nhân</h1>
+      <header className="shrink-0 sticky top-0 z-20 w-full pt-[env(safe-area-inset-top)] bg-[#080c10]/85 backdrop-blur-xl border-b border-white/[0.06]">
+        <div className="px-4 py-3.5">
+          <h1 className="text-[22px] font-bold tracking-tight text-on-background">
+            Cá nhân
+          </h1>
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 flex flex-col px-6 pb-24 gap-4">
+      <main className="relative z-10 flex-1 flex flex-col px-4 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+6.5rem)] space-y-5">
         <article className="glass-card w-full rounded-[24px] p-4 flex items-center gap-4">
           <div className="relative w-14 h-14 rounded-full bg-emerald-accent/15 border border-emerald-accent/35 flex items-center justify-center shrink-0">
             {user.avatarUrl ? (

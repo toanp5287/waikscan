@@ -1,4 +1,4 @@
-import { UsersThree } from '@phosphor-icons/react';
+import { Check, UsersThree } from '@phosphor-icons/react';
 import type { SquadMemberDailyFeed } from '../../types';
 import { getInitialLetter, getShortFirstName } from '../../utils/formatters';
 import { triggerHaptic } from '../../utils/haptic.util';
@@ -84,10 +84,10 @@ export function SquadMemberFilterBar({
                   className={[
                     'w-12 h-12 rounded-full object-cover border-2 transition-opacity',
                     isSelected
-                      ? 'border-emerald-accent shadow-[0_0_14px_rgba(16,185,129,0.35)]'
+                      ? 'border-emerald-accent shadow-[0_0_16px_rgba(16,185,129,0.45)]'
                       : member.hasScanned
-                        ? 'border-emerald-accent/55'
-                        : 'border-white/15 opacity-60 grayscale',
+                        ? 'border-emerald-accent shadow-[0_0_12px_rgba(16,185,129,0.3)]'
+                        : 'border-white/15 opacity-55 grayscale',
                   ].join(' ')}
                 />
               ) : (
@@ -95,19 +95,19 @@ export function SquadMemberFilterBar({
                   className={[
                     'w-12 h-12 rounded-full flex items-center justify-center text-[14px] font-semibold border-2',
                     isSelected
-                      ? 'bg-emerald-accent/20 border-emerald-accent text-emerald-soft'
+                      ? 'bg-emerald-accent/20 border-emerald-accent text-emerald-soft shadow-[0_0_16px_rgba(16,185,129,0.4)]'
                       : member.hasScanned
-                        ? 'bg-emerald-accent/10 border-emerald-accent/55 text-emerald-soft'
-                        : 'bg-white/5 border-white/15 text-on-surface-variant opacity-60',
+                        ? 'bg-emerald-accent/15 border-emerald-accent text-emerald-soft shadow-[0_0_12px_rgba(16,185,129,0.28)]'
+                        : 'bg-white/5 border-white/15 text-on-surface-variant opacity-55',
                   ].join(' ')}
                 >
                   {getInitialLetter(member.name)}
                 </div>
               )}
 
-              {member.scans.length > 0 && (
-                <span className="absolute -bottom-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-accent text-on-emerald-accent text-[10px] font-bold flex items-center justify-center border-2 border-[#0b1116] tabular-nums">
-                  {member.scans.length}
+              {member.hasScanned && (
+                <span className="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-emerald-accent text-on-emerald-accent flex items-center justify-center border-2 border-[#080c10] shadow">
+                  <Check className="w-2.5 h-2.5" weight="bold" aria-hidden="true" />
                 </span>
               )}
             </div>

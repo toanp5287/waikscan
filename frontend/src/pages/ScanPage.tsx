@@ -48,9 +48,13 @@ export function ScanPage() {
 
   return (
     <>
-      <Header user={user} onLogout={logout} />
+      <Header
+        user={user}
+        streakDays={activeStreak.currentStreak}
+        onLogout={logout}
+      />
 
-      <main className="relative z-10 flex-1 flex flex-col px-6 pb-24 gap-4">
+      <main className="relative z-10 flex-1 flex flex-col px-4 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+6.5rem)] space-y-5">
         <StreakBanner
           streak={activeStreak}
           isPersonalStreakLitToday={

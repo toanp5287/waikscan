@@ -137,14 +137,87 @@ export function ScanResultCard({
         </div>
       )}
 
-      <article className="glass-card w-full rounded-[24px] p-4 flex flex-col gap-4">
-        <div className="flex flex-col items-center text-center gap-1 pt-1">
-          {editingField === 'calories' ? (
-            <div className="flex items-center justify-center gap-2">
+      <article className="glass-card w-full rounded-2xl p-4 space-y-3.5">
+        {/* Bento Grid: Thẻ lớn Quãng đường (km) + 2 thẻ con Calo & Thời gian */}
+        <div
+          onClick={() => {
+            if (editingField !== 'distanceKm') {
+              setEditingField('distanceKm');
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              setEditingField('distanceKm');
+            }
+          }}
+          className="rounded-2xl p-4 bg-emerald-accent/[0.08] border border-emerald-accent/30 flex items-center justify-between gap-3 transition-colors hover:bg-emerald-accent/[0.12] cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="w-11 h-11 rounded-xl bg-emerald-accent/15 border border-emerald-accent/35 flex items-center justify-center shrink-0">
+              <Path className="w-6 h-6 text-emerald-accent" weight="duotone" />
+            </div>
+            <div className="flex flex-col min-w-0 flex-1">
+              <span className="text-[12px] font-medium text-emerald-soft/90">
+                Quãng đường (chạm để sửa)
+              </span>
+              {editingField === 'distanceKm' ? (
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  autoFocus
+                  placeholder="VD: 5.2"
+                  value={distanceInput}
+                  onChange={(e) => setDistanceInput(e.target.value)}
+                  onBlur={() => setEditingField(null)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') setEditingField(null);
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                  aria-label="Chỉnh sửa quãng đường (km)"
+                  className="mt-1 w-32 h-9 rounded-xl bg-white/10 border border-emerald-accent px-3 text-base font-bold text-white tabular-nums focus:outline-none"
+                />
+              ) : (
+                <span className="text-[30px] leading-9 font-bold text-white tabular-nums tracking-tight truncate">
+                  {formatDistance(parsedDistance)}
+                </span>
+              )}
+            </div>
+          </div>
+          <PencilSimple
+            className="w-4 h-4 text-emerald-soft/75 shrink-0"
+            weight="bold"
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div
+            onClick={() => {
+              if (editingField !== 'calories') {
+                setEditingField('calories');
+              }
+            }}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                setEditingField('calories');
+              }
+            }}
+            className="glass-tile hover:bg-white/[0.07] rounded-2xl p-3 flex flex-col gap-1.5 transition-colors cursor-pointer min-w-0"
+          >
+            <div className="flex items-center justify-between gap-2">
               <Fire
-                className="w-7 h-7 text-calorie-orange flame-glow shrink-0"
+                className="w-5 h-5 text-amber-400 flame-glow shrink-0"
                 weight="fill"
               />
+              <PencilSimple
+                className="w-3.5 h-3.5 text-on-surface-variant/70 shrink-0"
+                weight="bold"
+              />
+            </div>
+            {editingField === 'calories' ? (
               <input
                 type="text"
                 inputMode="decimal"
@@ -155,39 +228,20 @@ export function ScanResultCard({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') setEditingField(null);
                 }}
+                onClick={(e) => e.stopPropagation()}
                 aria-label="Chỉnh sửa lượng calo"
-                className="w-28 h-10 rounded-xl bg-white/10 border border-emerald-accent px-3 text-center text-[22px] font-bold text-white tabular-nums focus:outline-none"
+                className="w-full h-8 rounded-lg bg-white/10 border border-emerald-accent px-2 text-base font-bold text-white tabular-nums focus:outline-none"
               />
-              <span className="text-[14px] font-medium text-on-surface-variant">
-                kcal
-              </span>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setEditingField('calories')}
-              className="active:scale-95 transition-transform duration-150 inline-flex items-center justify-center gap-2 rounded-2xl px-3 py-1 hover:bg-white/5 cursor-pointer"
-              title="Chạm để sửa Calo"
-            >
-              <Fire
-                className="w-7 h-7 text-calorie-orange flame-glow"
-                weight="fill"
-              />
-              <span className="text-[30px] leading-9 font-bold text-on-background tabular-nums tracking-tight">
+            ) : (
+              <span className="text-[19px] font-bold text-amber-200 tabular-nums truncate">
                 {formatCalories(parsedCalories)}
               </span>
-              <PencilSimple
-                className="w-4 h-4 text-on-surface-variant/70"
-                weight="bold"
-              />
-            </button>
-          )}
-          <p className="text-[13px] text-on-surface-variant">
-            Lượng calo tiêu thụ (chạm số để sửa)
-          </p>
-        </div>
+            )}
+            <span className="text-[11.5px] text-on-surface-variant">
+              Calo tiêu hao
+            </span>
+          </div>
 
-        <div className="grid grid-cols-2 gap-2">
           <div
             onClick={() => {
               if (editingField !== 'durationMinutes') {
@@ -202,111 +256,65 @@ export function ScanResultCard({
               }
             }}
             className={[
-              'rounded-[16px] px-3 py-2.5 flex items-center gap-2.5 border transition-colors cursor-pointer',
+              'rounded-2xl p-3 flex flex-col gap-1.5 border transition-colors cursor-pointer min-w-0',
               needsReview
                 ? 'bg-amber-500/12 border-amber-400/65 shadow-[0_0_16px_rgba(251,191,36,0.18)]'
                 : 'glass-tile hover:bg-white/[0.07]',
             ].join(' ')}
           >
-            <Timer
-              className={[
-                'w-5 h-5 shrink-0',
-                needsReview ? 'text-amber-400' : 'text-emerald-accent',
-              ].join(' ')}
-              weight="regular"
-            />
-            <div className="flex flex-col min-w-0 flex-1">
-              {editingField === 'durationMinutes' ? (
-                <div className="flex items-center gap-1">
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    autoFocus
-                    placeholder="VD: 20.9"
-                    value={durationInput}
-                    onChange={(e) => setDurationInput(e.target.value)}
-                    onBlur={() => setEditingField(null)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') setEditingField(null);
-                    }}
-                    onClick={(e) => e.stopPropagation()}
-                    aria-label="Chỉnh sửa thời gian tập (phút)"
-                    className="w-full h-7 rounded-lg bg-white/10 border border-emerald-accent px-2 text-[14px] font-semibold text-white tabular-nums focus:outline-none"
-                  />
-                </div>
-              ) : (
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[16px] font-semibold text-on-surface tabular-nums truncate">
-                    {formatDuration(parsedDuration)}
-                  </span>
-                  <PencilSimple
-                    className="w-3.5 h-3.5 text-on-surface-variant/70 shrink-0"
-                    weight="bold"
-                  />
-                </div>
-              )}
-              <span className="text-[12px] text-on-surface-variant">
-                Thời gian (phút)
-              </span>
+            <div className="flex items-center justify-between gap-2">
+              <Timer
+                className={[
+                  'w-5 h-5 shrink-0',
+                  needsReview ? 'text-amber-400' : 'text-emerald-accent',
+                ].join(' ')}
+                weight="duotone"
+              />
+              <PencilSimple
+                className="w-3.5 h-3.5 text-on-surface-variant/70 shrink-0"
+                weight="bold"
+              />
             </div>
-          </div>
-
-          <div
-            onClick={() => {
-              if (editingField !== 'distanceKm') {
-                setEditingField('distanceKm');
-              }
-            }}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                setEditingField('distanceKm');
-              }
-            }}
-            className="glass-tile hover:bg-white/[0.07] rounded-[16px] px-3 py-2.5 flex items-center gap-2.5 transition-colors cursor-pointer"
-          >
-            <Path
-              className="w-5 h-5 text-emerald-accent shrink-0"
-              weight="regular"
-            />
-            <div className="flex flex-col min-w-0 flex-1">
-              {editingField === 'distanceKm' ? (
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  autoFocus
-                  placeholder="VD: 2.5"
-                  value={distanceInput}
-                  onChange={(e) => setDistanceInput(e.target.value)}
-                  onBlur={() => setEditingField(null)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') setEditingField(null);
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                  aria-label="Chỉnh sửa quãng đường (km)"
-                  className="w-full h-7 rounded-lg bg-white/10 border border-emerald-accent px-2 text-[14px] font-semibold text-white tabular-nums focus:outline-none"
-                />
-              ) : (
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[16px] font-semibold text-on-surface tabular-nums truncate">
-                    {formatDistance(parsedDistance)}
-                  </span>
-                  <PencilSimple
-                    className="w-3.5 h-3.5 text-on-surface-variant/70 shrink-0"
-                    weight="bold"
-                  />
-                </div>
-              )}
-              <span className="text-[12px] text-on-surface-variant">
-                Quãng đường (km)
+            {editingField === 'durationMinutes' ? (
+              <input
+                type="text"
+                inputMode="decimal"
+                autoFocus
+                placeholder="VD: 20.9"
+                value={durationInput}
+                onChange={(e) => setDurationInput(e.target.value)}
+                onBlur={() => setEditingField(null)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') setEditingField(null);
+                }}
+                onClick={(e) => e.stopPropagation()}
+                aria-label="Chỉnh sửa thời gian tập (phút)"
+                className="w-full h-8 rounded-lg bg-white/10 border border-emerald-accent px-2 text-base font-bold text-white tabular-nums focus:outline-none"
+              />
+            ) : (
+              <span className="text-[19px] font-bold text-on-surface tabular-nums truncate">
+                {formatDuration(parsedDuration)}
               </span>
-            </div>
+            )}
+            <span className="text-[11.5px] text-on-surface-variant">
+              Thời gian tập
+            </span>
           </div>
         </div>
 
-        <div className="border-t glass-divider pt-3 flex flex-col gap-1.5 text-[13px]">
-          <div className="flex items-center justify-between">
+        <div className="border-t border-white/[0.06] pt-3 flex flex-col gap-2 text-[13px]">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-on-surface-variant">Google Drive</span>
+            <span className="inline-flex items-center gap-1.5 text-emerald-soft font-medium">
+              <CheckCircle className="w-4 h-4 shrink-0" weight="fill" />
+              {driveUploadStatus === 'uploading'
+                ? 'Đang lưu ảnh lên Google Drive...'
+                : driveUploadStatus === 'error'
+                  ? 'Chưa lưu được ảnh gốc'
+                  : 'Đã lưu ảnh vào Google Drive'}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-3">
             <span className="text-on-surface-variant">Độ tin cậy AI</span>
             <span
               className={
@@ -320,7 +328,7 @@ export function ScanResultCard({
               {confidenceInfo.label}
             </span>
           </div>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <span className="text-on-surface-variant">Thời gian quét</span>
             <span className="text-on-surface tabular-nums">
               {formatVietnamDateTime(scan.scannedAt)}

@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #0b1116;
+  --color-background: #080c10;
   --color-on-background: #ffffff;
-  --color-surface: #171b26;
+  --color-surface: #111820;
   --color-on-surface: #ffffff;
   --color-on-surface-variant: #94a3b8;
-  --color-surface-container: #2c303b;
+  --color-surface-container: #1b2430;
   --color-on-surface-container: #dfe2f1;
   --color-emerald-accent: #10b981;
   --color-on-emerald-accent: #002113;
   --color-emerald-glow: #003824;
   --color-emerald-soft: #4edea3;
-  --color-calorie-orange: #f97316;
+  --color-calorie-orange: #f59e0b;
   --color-on-calorie-orange: #341100;
-  --color-calorie-soft: #ff8d4b;
+  --color-calorie-soft: #fbbf24;
   --color-primary-button: #ffffff;
   --color-on-primary-button: #0b0f19;
   --color-outline: #434652;
@@ -45,7 +45,7 @@
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    background-color: #0b1116;
+    background-color: #080c10;
     overscroll-behavior: none;
   }
 
@@ -127,18 +127,21 @@
 
 .ambient-emerald-glow-top {
   background: radial-gradient(
-    circle at 50% 18%,
-    rgba(16, 185, 129, 0.14) 0%,
-    rgba(16, 185, 129, 0.04) 36%,
-    rgba(11, 15, 25, 0) 68%
+    ellipse 80% 45% at 50% 0%,
+    rgba(16, 185, 129, 0.16) 0%,
+    rgba(16, 185, 129, 0.05) 40%,
+    rgba(8, 12, 16, 0) 75%
   );
 }
 
 .glass-card {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  background: rgba(17, 24, 32, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 20px 25px -5px rgba(0, 0, 0, 0.4),
+    0 8px 10px -6px rgba(0, 0, 0, 0.3);
 }
 
 .glass-tile {

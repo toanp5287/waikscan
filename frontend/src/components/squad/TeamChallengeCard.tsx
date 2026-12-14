@@ -47,21 +47,21 @@ export function TeamChallengeCard({
         : 'Đã hết hạn';
 
   return (
-    <article className="glass-card rounded-[22px] p-4 border border-white/10 bg-[#0b1116]/85 flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-col gap-1 min-w-0">
+    <article className="glass-card rounded-2xl p-4 space-y-3.5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-1.5 min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
             <span
-              className={`inline-flex items-center rounded-full px-2.5 py-0.5 border text-[11px] font-semibold ${badge.className}`}
+              className={`inline-flex items-center rounded-full px-2.5 py-0.5 border text-[11px] font-semibold shrink-0 ${badge.className}`}
             >
               {badge.label}
             </span>
-            <span className="inline-flex items-center gap-1 text-[11.5px] text-white/60">
-              <Clock className="w-3.5 h-3.5" weight="duotone" />
+            <span className="inline-flex items-center gap-1 text-[11.5px] text-white/60 tabular-nums shrink-0">
+              <Clock className="w-3.5 h-3.5 shrink-0" weight="duotone" />
               {countdown}
             </span>
           </div>
-          <h3 className="text-[16px] font-bold text-white leading-snug">
+          <h3 className="text-[16px] font-bold text-white leading-snug line-clamp-1">
             {challenge.title}
           </h3>
         </div>
@@ -75,7 +75,7 @@ export function TeamChallengeCard({
               triggerHaptic(10);
               onDelete(challenge.id);
             }}
-            className="w-8 h-8 rounded-full bg-white/5 hover:bg-error/15 text-white/55 hover:text-error flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40"
+            className="w-9 h-9 rounded-full bg-white/5 hover:bg-error/15 text-white/60 hover:text-error flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40"
           >
             <Trash className="w-4 h-4" weight="bold" />
           </button>
