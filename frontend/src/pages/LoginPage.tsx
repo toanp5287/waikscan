@@ -64,7 +64,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="fixed inset-0 flex flex-col justify-between h-[100dvh] w-full overflow-hidden bg-[#0b1116] select-none overscroll-none">
+    <div className="relative flex flex-col justify-between min-h-[100dvh] w-full overflow-y-auto overflow-x-hidden bg-[#0b1116]">
       <img
         src={bgSrc}
         alt=""
@@ -74,14 +74,14 @@ export function LoginPage() {
             setBgSrc(FALLBACK_BG_URL);
           }
         }}
-        className="pointer-events-none absolute inset-0 w-full h-full object-cover"
+        className="pointer-events-none fixed inset-0 z-0 w-full h-full object-cover"
       />
       <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0b1116]/75 via-[#0b1116]/85 to-[#0b1116]"
+        className="pointer-events-none fixed inset-0 z-0 bg-gradient-to-b from-[#0b1116]/75 via-[#0b1116]/85 to-[#0b1116]"
         aria-hidden="true"
       />
 
-      <main className="relative z-10 flex-1 w-full max-w-md mx-auto overflow-y-auto overscroll-none flex flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top,0px)+16px)] pb-[calc(env(safe-area-inset-bottom,0px)*0.55+16px)] gap-5">
+      <main className="relative z-10 flex-1 w-full max-w-md mx-auto flex flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top,0px)+16px)] pb-[calc(env(safe-area-inset-bottom,0px)+24px)] gap-5">
         <div className="flex flex-col gap-5 my-auto">
           <section className="flex flex-col items-center text-center gap-2.5">
             <div className="animate-mascot-pop">

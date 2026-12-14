@@ -27,7 +27,7 @@ export function Ios16OtpLoginForm() {
   } = useEmailOtpLogin();
 
   return (
-    <div className="glass-card w-full rounded-[24px] p-4 border border-emerald-accent/25 bg-[#0b1116]/90 flex flex-col gap-3 shadow-2xl shadow-black/40">
+    <div className="relative z-20 glass-card w-full rounded-[24px] p-4 border border-emerald-accent/25 bg-[#0b1116]/90 flex flex-col gap-3 shadow-2xl shadow-black/40">
       {errorMessage && (
         <div
           role="alert"
@@ -63,7 +63,7 @@ export function Ios16OtpLoginForm() {
         >
           <div className="relative flex items-center">
             <EnvelopeSimple
-              className="w-5 h-5 text-emerald-soft/80 absolute left-4 pointer-events-none"
+              className="w-5 h-5 text-emerald-soft/80 absolute left-4 z-30 pointer-events-none"
               weight="duotone"
               aria-hidden="true"
             />
@@ -78,7 +78,8 @@ export function Ios16OtpLoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Nhập địa chỉ Gmail của bạn..."
-              className="w-full h-12 rounded-2xl bg-white/5 border border-white/15 pl-11 pr-4 text-[15px] text-white placeholder:text-white/45 focus:outline-none focus:border-emerald-accent/70 focus:bg-white/[0.08] transition-colors select-text"
+              style={{ WebkitUserSelect: 'text', userSelect: 'text' }}
+              className="relative z-20 w-full h-12 rounded-2xl bg-white/5 border border-white/15 pl-11 pr-4 text-base text-white placeholder:text-base placeholder:text-white/45 focus:outline-none focus:border-emerald-accent/70 focus:bg-white/[0.08] transition-colors select-text"
             />
           </div>
 
@@ -119,7 +120,7 @@ export function Ios16OtpLoginForm() {
 
           <div className="relative flex items-center">
             <Key
-              className="w-5 h-5 text-emerald-soft/80 absolute left-4 pointer-events-none"
+              className="w-5 h-5 text-emerald-soft/80 absolute left-4 z-30 pointer-events-none"
               weight="duotone"
               aria-hidden="true"
             />
@@ -133,7 +134,8 @@ export function Ios16OtpLoginForm() {
               value={otp}
               onChange={(e) => setOtp(e.target.value)}
               placeholder="Nhập mã 6 số..."
-              className="w-full h-12 rounded-2xl bg-white/5 border border-white/15 pl-11 pr-4 text-[18px] font-mono tracking-[0.35em] text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-[15px] placeholder:text-white/45 focus:outline-none focus:border-emerald-accent/70 focus:bg-white/[0.08] transition-colors select-text"
+              style={{ WebkitUserSelect: 'text', userSelect: 'text' }}
+              className="relative z-20 w-full h-12 rounded-2xl bg-white/5 border border-white/15 pl-11 pr-4 text-base font-mono tracking-[0.35em] text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-base placeholder:text-white/45 focus:outline-none focus:border-emerald-accent/70 focus:bg-white/[0.08] transition-colors select-text"
             />
           </div>
 
