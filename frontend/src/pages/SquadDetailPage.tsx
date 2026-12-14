@@ -6,6 +6,7 @@ import { ScanListSkeleton } from '../components/common/ScanListSkeleton';
 import { SquadDateNavigator } from '../components/squad/SquadDateNavigator';
 import { SquadMemberFeedCard } from '../components/squad/SquadMemberFeedCard';
 import { SquadMemberFilterBar } from '../components/squad/SquadMemberFilterBar';
+import { TeamChallengesSection } from '../components/squad/TeamChallengesSection';
 import { ROUTES } from '../constants/config';
 import { useScanSocial } from '../hooks/useScanSocial';
 import { useSquadFeed } from '../hooks/useSquadFeed';
@@ -103,6 +104,8 @@ export function SquadDetailPage() {
       </header>
 
       <main className="relative z-10 flex-1 flex flex-col px-6 pb-24 gap-4">
+        <TeamChallengesSection teamId={id} />
+
         <SquadDateNavigator
           selectedDate={selectedDate}
           maxDate={todayKey}

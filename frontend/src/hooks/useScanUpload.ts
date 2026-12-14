@@ -87,6 +87,9 @@ export function useScanUpload() {
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.SCANS });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ME });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.SQUADS });
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.TEAM_CHALLENGES,
+      });
 
       // Luồng B: Đẩy ảnh gốc chất lượng cao lên Google Drive chạy nền, không chặn UI
       void uploadOriginalInBackground(result.scan.id, originalFile);
@@ -116,6 +119,9 @@ export function useScanUpload() {
       setEditsSaved(true);
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.SCANS });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.SQUAD_FEED });
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.TEAM_CHALLENGES,
+      });
     },
   });
 

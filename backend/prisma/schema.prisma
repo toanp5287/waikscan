@@ -29,6 +29,7 @@ model User {
   reactions         ScanReaction[]
   comments          ScanComment[]
   pushSubscriptions PushSubscription[]
+  createdChallenges TeamChallenge[]
 
   @@map("users")
 }
@@ -75,6 +76,7 @@ model Squad {
   members           SquadMember[]
   reactions         ScanReaction[]
   comments          ScanComment[]
+  challenges        TeamChallenge[]
 
   @@map("squads")
 }
@@ -149,4 +151,24 @@ model PushSubscription {
 
   @@index([userId])
   @@map("push_subscriptions")
+}
+
+model TeamChallenge {
+  id          String   @id @default(cuid())
+  teamId      String   @map("team_id")
+  creatorId   String   @map("creator_id")
+  title       String
+  metricType  String   @map("metric_type") // "DISTANCE" | "CALORIES" | "WORKOUTS"
+  targetValue Float    @map("target_value")
+  startDate   DateTime @default(now()) @map("start_date")
+  endDate     DateTime @map("end_date")
+  status      String   @default("ACTIVE") // "ACTIVE" | "COMPLETED" | "EXPIRED"
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  team        Squad    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  creator     User     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([teamId, status])
+  @@index([teamId, createdAt(sort: Desc)])
+  @@map("team_challenges")
 }

@@ -1,11 +1,13 @@
 import type {
   ApiResponse,
   CreateSquadPayload,
+  CreateTeamChallengePayload,
   JoinSquadPayload,
   LeaveSquadResult,
   SquadDailyFeed,
   SquadDetail,
   SquadInviteInfo,
+  TeamChallenge,
 } from '../types';
 import { axiosClient } from './axiosClient';
 
@@ -56,6 +58,34 @@ export const squadApi = {
   async leaveSquad(squadId: string): Promise<LeaveSquadResult> {
     const response = await axiosClient.delete<ApiResponse<LeaveSquadResult>>(
       `/squads/${squadId}/leave`
+    );
+    return response.data.data;
+  },
+
+  async getTeamChallenges(teamId: string): Promise<TeamChallenge[]> {
+    const response = await axiosClient.get<ApiResponse<TeamChallenge[]>>(
+      `/teams/${teamId}/challenges`
+    );
+    return response.data.data;
+  },
+
+  async createTeamChallenge(
+    teamId: string,
+    payload: CreateTeamChallengePayload
+  ): Promise<TeamChallenge> {
+    const response = await axiosClient.post<ApiResponse<TeamChallenge>>(
+      `/teams/${teamId}/challenges`,
+      payload
+    );
+    return response.data.data;
+  },
+
+  async deleteTeamChallenge(
+    teamId: string,
+    challengeId: string
+  ): Promise<{ id: string }> {
+    const response = await axiosClient.delete<ApiResponse<{ id: string }>>(
+      `/teams/${teamId}/challenges/${challengeId}`
     );
     return response.data.data;
   },

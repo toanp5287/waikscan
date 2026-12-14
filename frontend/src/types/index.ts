@@ -242,3 +242,38 @@ export interface GroupedScanDay {
   totalCalories: number;
   items: ScanRecord[];
 }
+
+export type ChallengeMetricType = 'DISTANCE' | 'CALORIES' | 'WORKOUTS';
+export type ChallengeStatus = 'ACTIVE' | 'COMPLETED' | 'EXPIRED';
+
+export interface ChallengeContribution {
+  userId: string;
+  name: string;
+  avatar: string | null;
+  value: number;
+  percentage: number;
+}
+
+export interface TeamChallenge {
+  id: string;
+  teamId: string;
+  creatorId: string;
+  title: string;
+  metricType: ChallengeMetricType;
+  targetValue: number;
+  currentValue: number;
+  progressPercent: number;
+  startDate: string;
+  endDate: string;
+  status: ChallengeStatus;
+  createdAt: string;
+  canDelete: boolean;
+  contributions: ChallengeContribution[];
+}
+
+export interface CreateTeamChallengePayload {
+  title: string;
+  metricType: ChallengeMetricType;
+  targetValue: number;
+  durationDays: number;
+}
