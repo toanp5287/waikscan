@@ -71,7 +71,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative flex flex-col justify-between min-h-[100dvh] w-full overflow-y-auto overflow-x-hidden bg-[#0b1116]">
+    <div className="relative flex flex-col justify-between min-h-[100dvh] w-full overflow-y-auto overflow-x-hidden bg-background">
       <img
         src={bgSrc}
         alt=""

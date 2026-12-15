@@ -32,7 +32,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="fixed bottom-0 inset-x-0 z-50 bg-[#0d131a]/90 backdrop-blur-xl border-t border-white/10 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+8px)]"
+      className="fixed bottom-0 left-0 right-0 z-50 bg-[#131920] border-t border-white/10 bottom-nav-safe"
     >
       <div className="w-full max-w-md mx-auto px-4 grid grid-cols-4 items-center gap-2">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => {

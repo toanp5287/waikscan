@@ -8,10 +8,13 @@ export function useNativeApp(): void {
       return;
     }
 
+    void StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {
+      // Bỏ qua nếu nền tảng không hỗ trợ chế độ tràn viền StatusBar
+    });
     void StatusBar.setStyle({ style: Style.Dark }).catch(() => {
       // Bỏ qua nếu nền tảng không hỗ trợ đổi style StatusBar
     });
-    void StatusBar.setBackgroundColor({ color: '#09090b' }).catch(() => {
+    void StatusBar.setBackgroundColor({ color: '#080c10' }).catch(() => {
       // Bỏ qua trên iOS (chỉ Android hỗ trợ setBackgroundColor)
     });
   }, []);

@@ -4,11 +4,16 @@ const config: CapacitorConfig = {
   appId: 'com.walkscan.app',
   appName: 'WalkScan',
   webDir: 'dist',
+  backgroundColor: '#080c10',
+  ios: {
+    contentInset: 'never',
+    backgroundColor: '#080c10',
+  },
   plugins: {
     StatusBar: {
-      backgroundColor: '#09090b',
+      backgroundColor: '#080c10',
       style: 'DARK',
-      overlaysWebView: false,
+      overlaysWebView: true,
     },
   },
 };

@@ -33,10 +33,10 @@ export function StreakBanner({
         : 'Quét ảnh đầu tiên để cùng Walky mở chuỗi!';
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 shrink-0">
       <div
         className={[
-          'glass-card w-full rounded-[20px] px-3.5 py-2.5 flex items-center justify-between gap-2.5',
+          'glass-card w-full rounded-[20px] px-3.5 py-3 flex items-center justify-between gap-2.5 overflow-visible shrink-0',
           isActive
             ? 'border-calorie-orange/35 bg-calorie-orange/10'
             : isAtRisk
@@ -44,15 +44,17 @@ export function StreakBanner({
               : '',
         ].join(' ')}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <WalkMascot mood={mascotMood} size={52} />
-          <div className="flex flex-col min-w-0">
-            <span className="text-[15px] font-semibold text-on-surface tabular-nums">
+        <div className="flex items-center gap-3 min-w-0 flex-1 overflow-visible">
+          <div className="shrink-0 flex items-center justify-center overflow-visible">
+            <WalkMascot mood={mascotMood} size={52} />
+          </div>
+          <div className="flex flex-col justify-center gap-0.5 min-w-0 flex-1">
+            <span className="text-[15px] font-semibold leading-[1.35] text-on-surface tabular-nums">
               {streak.currentStreak > 0
                 ? `Chuỗi ${streak.currentStreak} ngày`
                 : 'Chưa có chuỗi'}
             </span>
-            <span className="text-[12px] text-on-surface-variant leading-snug line-clamp-2">
+            <span className="text-[12px] text-on-surface-variant leading-[1.4]">
               {walkyHint}
             </span>
           </div>

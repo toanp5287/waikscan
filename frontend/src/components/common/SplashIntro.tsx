@@ -108,7 +108,7 @@ export function SplashIntro({ streak }: SplashIntroProps) {
         }
       }}
       className={[
-        'fixed inset-0 h-[100dvh] w-full bg-[#0b1116] z-50 flex flex-col items-center justify-center px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] select-none cursor-pointer will-change-transform transform-gpu transition-[transform,opacity] duration-300 ease-out',
+        'fixed inset-0 h-[100dvh] w-full bg-background z-50 flex flex-col items-center justify-center px-6 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] select-none cursor-pointer will-change-transform transform-gpu transition-[transform,opacity] duration-300 ease-out',
         isClosing
           ? 'opacity-0 -translate-y-4 pointer-events-none'
           : 'opacity-100 translate-y-0',

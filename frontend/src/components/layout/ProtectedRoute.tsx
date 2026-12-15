@@ -28,7 +28,7 @@ export function ProtectedRoute() {
         className="pointer-events-none fixed inset-0 ambient-emerald-glow-top"
         aria-hidden="true"
       />
-      <div className="relative z-10 flex-1 w-full max-w-md mx-auto flex flex-col overflow-y-auto overscroll-contain">
+      <div className="relative z-10 flex-1 min-h-0 w-full max-w-md mx-auto flex flex-col overflow-y-auto overscroll-contain">
         <InstallPwaBanner />
         <Outlet />
       </div>

@@ -19,8 +19,8 @@ export function Header({ user, streakDays, onLogout }: HeaderProps) {
   const displayStreak = streakDays ?? user.streak?.currentStreak ?? 0;
 
   return (
-    <header className="shrink-0 sticky top-0 z-20 w-full pt-[env(safe-area-inset-top)] bg-[#080c10]/85 backdrop-blur-xl border-b border-white/[0.06]">
-      <div className="w-full px-4 py-3 flex items-center justify-between gap-3">
+    <header className="shrink-0 sticky top-0 z-30 w-full header-safe pb-3 bg-[#080c10]/90 backdrop-blur-xl border-b border-white/[0.06]">
+      <div className="w-full px-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0 flex-1">
           {user.avatarUrl ? (
             <img

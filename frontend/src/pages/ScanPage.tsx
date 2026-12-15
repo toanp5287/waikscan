@@ -54,7 +54,7 @@ export function ScanPage() {
         onLogout={logout}
       />
 
-      <main className="relative z-10 flex-1 flex flex-col px-4 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+6.5rem)] space-y-5">
+      <main className="relative z-10 grow shrink-0 flex flex-col px-4 pt-4 main-safe-bottom space-y-5">
         <StreakBanner
           streak={activeStreak}
           isPersonalStreakLitToday={
