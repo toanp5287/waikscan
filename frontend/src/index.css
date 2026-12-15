@@ -53,6 +53,7 @@
   html,
   body {
     color: #ffffff;
+    color-scheme: dark;
     font-family: "Inter", sans-serif;
     overscroll-behavior-y: none;
     touch-action: manipulation;
@@ -115,6 +116,17 @@
 .bottom-nav-safe {
   padding-top: 8px;
   padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+.bottom-nav-safe::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 120px;
+  background-color: #080c10;
+  pointer-events: none;
 }
 
 .main-safe-bottom {
